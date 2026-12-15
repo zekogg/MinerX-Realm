@@ -2220,12 +2220,14 @@ async function handleAdminTasksList(request, env) {
   const result = await env.DB.prepare(
     `SELECT id, title, description, icon_url, reward_coins, link, channel_id, max_claims, claims_count, display_order, pinned_at
      FROM admin_tasks WHERE section = ? AND is_active = 1
-     ORDER BY (pinned_at IS NULL) ASC, pinned_at ASC, display_order ASC, id ${tasksIdOrder(section)}`
+     ORDER BY (max_claims IS NOT NULL AND claims_count >= max_claims) ASC,
+              (pinned_at IS NULL) ASC, pinned_at ASC, display_order ASC, id ${tasksIdOrder(section)}`
   ).bind(section).all();
   return jsonResponse({ tasks: result.results || [] });
 }
 
-// Pinned tasks come first (oldest pin on top); the rest of Partner shows the newest task first, Special the oldest
+// Pinned tasks come first (oldest pin on top); the rest of Partner shows the newest task first, Special the oldest.
+// The admin's list puts the tasks still open (claims under Max Claims) above the finished ones, each part in that order
 function tasksIdOrder(section) {
   return section === "partner" ? "DESC" : "ASC";
 }
