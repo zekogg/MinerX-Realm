@@ -2041,12 +2041,20 @@ async function handleClaimAmbassador(request, env) {
   });
 }
 
-// Admin panel auth
+// Admin panel auth. The admin's initData is accepted for 24 hours after Telegram made it (each time the app is
+// opened it makes a new one), so a copy that leaks is useless after a day; auth_date is signed, so it can't be moved.
+// Only the admin's requests are limited: the other users' requests are not touched
+const ADMIN_INIT_DATA_MAX_AGE_S = 24 * 60 * 60;
+const ADMIN_INIT_DATA_CLOCK_SKEW_S = 5 * 60;
 async function authenticateAdmin(request, env, preParsedBody) {
   const auth = await authenticateRequest(request, env, preParsedBody);
   if (!auth.ok) return auth;
   if (auth.telegramId !== ADMIN_TELEGRAM_ID) {
     return { ok: false, response: jsonResponse({ error: "forbidden" }, 403) };
+  }
+  const ageS = Math.floor(Date.now() / 1000) - auth.authDate;
+  if (!auth.authDate || ageS > ADMIN_INIT_DATA_MAX_AGE_S || ageS < -ADMIN_INIT_DATA_CLOCK_SKEW_S) {
+    return { ok: false, response: jsonResponse({ error: "init_data_expired" }, 401) };
   }
   return auth;
 }
@@ -3519,7 +3527,9 @@ async function authenticateRequest(request, env, preParsedBody) {
     lastName: tgUser.last_name || null,
     photoUrl: tgUser.photo_url || null,
     referredBy,
-    trackingCode
+    trackingCode,
+    // when Telegram made this initData (the app was opened), in seconds; part of the signed data
+    authDate: Number(params.get("auth_date")) || 0
   };
 }
 

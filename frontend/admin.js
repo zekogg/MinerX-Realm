@@ -42,7 +42,12 @@ function adminApiPost(path, extraBody, onSuccess, onError){
   fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
   .then(function(res){ return res.json().then(function(data){ return { ok: res.ok, data: data }; }); })
   .then(function(r){
-    if (!r.ok){ if (onError) onError(r.data || {}); return; }
+    if (!r.ok){
+      if (onError) onError(r.data || {});
+      // the server takes the admin's login for 24 hours after the app was opened: shown last, over the action's own message
+      if (r.data && r.data.error === 'init_data_expired') adminToast('Session expired: close and reopen the app');
+      return;
+    }
     if (onSuccess) onSuccess(r.data || {});
   })
   .catch(function(){ if (onError) onError({ error: 'network_error' }); });
