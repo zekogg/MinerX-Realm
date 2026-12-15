@@ -1407,7 +1407,7 @@ html[data-lang="ar"] b, html[data-lang="ar"] strong, html[data-lang="fa"] b, htm
 .streak-days__day .d-val{ font-size:calc(9.5px * var(--s)); font-weight:800; color:var(--ink); margin-top:calc(2px * var(--s)); }
 .streak-days__day.is-active{ background:var(--c-streakcard-day-bg); border:1px solid var(--c-streakcard-day-border); }
 .streak-days__day.is-active .d-val{ color:var(--c-streakcard-day-text); }
-/* the day-7 prize (500) keeps an orange frame, except on its day before it is claimed; once claimed the inside turns green like the rest (kept after .is-active so the frame wins) */
+/* the day-7 prize (250) keeps an orange frame, except on its day before it is claimed; once claimed the inside turns green like the rest (kept after .is-active so the frame wins) */
 .streak-days__day[data-day="7"]{ border:1px solid var(--c-streakcard-bigday-border); }
 /* today before its reward is claimed: white instead of green, day 7 included (its orange frame returns once claimed) */
 .streak-days__day.is-active.is-pending{ background:var(--c-streakcard-pending-bg); border-color:var(--c-streakcard-pending-border); }
@@ -4254,7 +4254,7 @@ body.reduce-motion .firefly{
             <img draggable="false" src="/Leaderboard%20icon.svg" alt="Leaderboard" style="width:calc(38.4px * var(--s));height:calc(38.4px * var(--s));">
             <span class="prizes-trigger__banner">Prizes</span>
           </button>
-          <div class="earn-rate">70<span>Coins/hr</span></div>
+          <div class="earn-rate">50<span>Coins/hr</span></div>
           <button class="pet-trigger" onclick="openFreePetModal()">
             <img draggable="false" class="pet-trigger__icon" src="/bone%20Free%20Pet%20icon%20.webp" alt="Free Pet">
             <span class="pet-trigger__banner">Free Pet</span>
@@ -4297,7 +4297,7 @@ body.reduce-motion .firefly{
           <div class="streak-days__day" data-day="4"><div class="d-val">100</div></div>
           <div class="streak-days__day" data-day="5"><div class="d-val">125</div></div>
           <div class="streak-days__day" data-day="6"><div class="d-val">150</div></div>
-          <div class="streak-days__day" data-day="7"><div class="d-val">500</div></div>
+          <div class="streak-days__day" data-day="7"><div class="d-val">250</div></div>
         </div>
         <div class="streak-chest">
           <div class="streak-chest__left">
@@ -8197,7 +8197,7 @@ function copyTelegramId(btn){
 }
 
 // Local Cache
-var LOCAL_CACHE_TTL_MS = 15 * 60 * 1000;
+var LOCAL_CACHE_TTL_MS = 10 * 60 * 1000;
 function localCacheKey(name){
   var uid = 0;
   try{
@@ -8435,8 +8435,8 @@ function onStorageUpgradeConfirm(){
 
 // Exclusive Pets (Happy Dog / Guardian)
 // speed: the claimed pet's own speed (from the server), so an older claim shows what it really mines
-var happyDogState = { activeFriends: 0, threshold: 100, claimed: false, busy: false, speed: 20 };
-var guardianState = { adsWatched: 0, threshold: 4000, claimed: false, busy: false, speed: 25 };
+var happyDogState = { activeFriends: 0, threshold: 100, claimed: false, busy: false, speed: 10 };
+var guardianState = { adsWatched: 0, threshold: 4000, claimed: false, busy: false, speed: 10 };
 function renderHappyDogUI(){
   var pct = Math.min(100, Math.round((happyDogState.activeFriends / happyDogState.threshold) * 100));
   var progressBadge = document.getElementById('hd-progress-badge');
@@ -8564,7 +8564,7 @@ function renderGuardianUI(){
   }
 }
 function applyGuardianState(data){
-  // the lifetime count only grows; the Realm data can be up to 15 minutes old (kept on the device), so it never
+  // the lifetime count only grows; the Realm data can be up to 10 minutes old (kept on the device), so it never
   // takes the count below the one /api/user or the ads since have already shown
   guardianState.adsWatched = Math.max(data.ads_watched || 0, guardianState.adsWatched);
   guardianState.threshold = data.threshold || 4000;
