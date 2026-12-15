@@ -381,6 +381,15 @@ async function routeRequest(request, env, url) {
     if (url.pathname === "/api/admin/promo/delete" && request.method === "POST") {
       return handleAdminPromoDelete(request, env);
     }
+    if (url.pathname === "/api/admin/tracking/create" && request.method === "POST") {
+      return handleAdminTrackingCreate(request, env);
+    }
+    if (url.pathname === "/api/admin/tracking/list" && request.method === "POST") {
+      return handleAdminTrackingList(request, env);
+    }
+    if (url.pathname === "/api/admin/tracking/delete" && request.method === "POST") {
+      return handleAdminTrackingDelete(request, env);
+    }
     if (url.pathname === "/api/admin/promo/list" && request.method === "POST") {
       return handleAdminPromoList(request, env);
     }
@@ -412,7 +421,7 @@ async function handleGetUser(request, env) {
   }
   const auth = await authenticateRequest(request, env, body);
   if (!auth.ok) return auth.response;
-  const { telegramId, username, referredBy, photoUrl } = auth;
+  const { telegramId, username, referredBy, trackingCode, photoUrl } = auth;
   // random id the app keeps in localStorage; accounts opened on the same device share it
   const deviceId = typeof body.device_id === "string" && DEVICE_ID_PATTERN.test(body.device_id) ? body.device_id : null;
   const today = todayUTC();
@@ -443,8 +452,9 @@ async function handleGetUser(request, env) {
     // follow it, so the foreign keys never fail the signup
     const signupStmts = [
       env.DB.prepare(
-        "INSERT OR IGNORE INTO users (telegram_id, username, referred_by, created_at, photo_url, device_id) VALUES (?, ?, (SELECT telegram_id FROM users WHERE telegram_id = ?), ?, ?, ?)"
-      ).bind(telegramId, username, referredBy, Date.now(), photoUrl, deviceId)
+        `INSERT OR IGNORE INTO users (telegram_id, username, referred_by, created_at, photo_url, device_id, tracking_code)
+         VALUES (?, ?, (SELECT telegram_id FROM users WHERE telegram_id = ?), ?, ?, ?, (SELECT code FROM tracking_links WHERE code = ?))`
+      ).bind(telegramId, username, referredBy, Date.now(), photoUrl, deviceId, trackingCode)
     ];
     if (referredBy) {
       signupStmts.push(
@@ -2198,9 +2208,14 @@ async function handleAdminTasksList(request, env) {
   const result = await env.DB.prepare(
     `SELECT id, title, description, icon_url, reward_coins, link, channel_id, max_claims, claims_count, display_order, pinned_at
      FROM admin_tasks WHERE section = ? AND is_active = 1
-     ORDER BY (pinned_at IS NULL) ASC, pinned_at ASC, display_order ASC, id ASC`
+     ORDER BY (pinned_at IS NULL) ASC, pinned_at ASC, display_order ASC, id ${tasksIdOrder(section)}`
   ).bind(section).all();
   return jsonResponse({ tasks: result.results || [] });
+}
+
+// Pinned tasks come first (oldest pin on top); the rest of Partner shows the newest task first, Special the oldest
+function tasksIdOrder(section) {
+  return section === "partner" ? "DESC" : "ASC";
 }
 
 // /api/admin/tasks/save
@@ -2285,6 +2300,89 @@ async function handleAdminTasksPin(request, env) {
   return jsonResponse({ ok: true, pinned: pin });
 }
 
+// Tracking links: t.me/<bot>/app?startapp=trk_<code>. A new account opened from one keeps the code (tracking_code,
+// written with the account itself, so no extra write); only codes that exist in tracking_links are kept. The numbers
+// are counted only when the admin opens the list, from the accounts of those links (index idx_users_tracking_code).
+// Active = at least ACTIVE_FRIEND_ADS_THRESHOLD ads, the same count a friend needs.
+const TRACKING_CODE_PATTERN = /^[a-z0-9_]{1,24}$/;
+// the code comes from the name (Latin letters and digits); a name without any gets a random code
+function trackingCodeFromName(name) {
+  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 24).replace(/_+$/, "");
+  if (slug) return slug;
+  const bytes = crypto.getRandomValues(new Uint8Array(6));
+  return Array.from(bytes, (b) => "abcdefghijklmnopqrstuvwxyz0123456789"[b % 36]).join("");
+}
+// /api/admin/tracking/create
+async function handleAdminTrackingCreate(request, env) {
+  let body;
+  try {
+    body = await request.json();
+  } catch (e) {
+    return jsonResponse({ error: "invalid_body" }, 400);
+  }
+  const auth = await authenticateAdmin(request, env, body);
+  if (!auth.ok) return auth.response;
+  const name = typeof body.name === "string" ? body.name.trim().slice(0, 60) : "";
+  if (!name) return jsonResponse({ error: "missing_name" }, 400);
+  const code = trackingCodeFromName(name);
+  const result = await env.DB.prepare(
+    "INSERT OR IGNORE INTO tracking_links (code, name, created_at) VALUES (?, ?, ?)"
+  ).bind(code, name, Date.now()).run();
+  if (!result.meta || result.meta.changes === 0) return jsonResponse({ error: "code_exists", code }, 409);
+  return jsonResponse({ ok: true, code });
+}
+// /api/admin/tracking/list
+async function handleAdminTrackingList(request, env) {
+  let body;
+  try {
+    body = await request.json();
+  } catch (e) {
+    return jsonResponse({ error: "invalid_body" }, 400);
+  }
+  const auth = await authenticateAdmin(request, env, body);
+  if (!auth.ok) return auth.response;
+  const result = await env.DB.prepare(
+    `SELECT l.code, l.name, l.created_at,
+            COUNT(u.telegram_id) AS users,
+            COALESCE(SUM(CASE WHEN u.lifetime_ads_watched >= ? THEN 1 ELSE 0 END), 0) AS active,
+            COALESCE(SUM(CASE WHEN u.lifetime_ads_watched >= ? THEN u.lifetime_ads_watched ELSE 0 END), 0) AS active_ads,
+            COALESCE(SUM(CASE WHEN u.lifetime_ads_watched >= ? THEN 0 ELSE COALESCE(u.lifetime_ads_watched, 0) END), 0) AS inactive_ads
+     FROM tracking_links l LEFT JOIN users u ON u.tracking_code = l.code
+     GROUP BY l.code ORDER BY l.created_at DESC`
+  ).bind(ACTIVE_FRIEND_ADS_THRESHOLD, ACTIVE_FRIEND_ADS_THRESHOLD, ACTIVE_FRIEND_ADS_THRESHOLD).all();
+  const links = (result.results || []).map((r) => ({
+    code: r.code,
+    name: r.name,
+    created_at: r.created_at,
+    users: r.users || 0,
+    active: r.active || 0,
+    active_ads: r.active_ads || 0,
+    inactive_ads: r.inactive_ads || 0,
+    total_ads: (r.active_ads || 0) + (r.inactive_ads || 0)
+  }));
+  return jsonResponse({ links });
+}
+// /api/admin/tracking/delete — the link and the code on its accounts (one write per account), so a new link with
+// the same name starts from zero
+async function handleAdminTrackingDelete(request, env) {
+  let body;
+  try {
+    body = await request.json();
+  } catch (e) {
+    return jsonResponse({ error: "invalid_body" }, 400);
+  }
+  const auth = await authenticateAdmin(request, env, body);
+  if (!auth.ok) return auth.response;
+  const code = typeof body.code === "string" ? body.code.trim() : "";
+  if (!TRACKING_CODE_PATTERN.test(code)) return jsonResponse({ error: "missing_code" }, 400);
+  const [result] = await env.DB.batch([
+    env.DB.prepare("DELETE FROM tracking_links WHERE code = ?").bind(code),
+    env.DB.prepare("UPDATE users SET tracking_code = NULL WHERE tracking_code = ?").bind(code)
+  ]);
+  if (!result.meta || result.meta.changes === 0) return jsonResponse({ error: "not_found" }, 404);
+  return jsonResponse({ ok: true });
+}
+
 // /api/admin/promo/create
 async function handleAdminPromoCreate(request, env) {
   let body;
@@ -2338,9 +2436,9 @@ async function handleAdminPromoList(request, env) {
   return jsonResponse({ codes });
 }
 
-// /api/admin/promo/delete — removes only the code's own row (one write). Its redemption records stay: they are
-// read only for this code, so they cost nothing, and if the same code is created again, users who already used it
-// still cannot use it twice. Rewards already given stay with the users
+// /api/admin/promo/delete — removes the code and its redemption records in one batch (redemptions point to the code,
+// so D1 refuses to delete a used code on its own). Rewards already given stay with the users. If a code with the
+// same name is created again later, users who used the old one can use the new one too
 async function handleAdminPromoDelete(request, env) {
   let body;
   try {
@@ -2352,7 +2450,10 @@ async function handleAdminPromoDelete(request, env) {
   if (!auth.ok) return auth.response;
   const code = typeof body.code === "string" ? body.code.trim().toUpperCase() : "";
   if (!code) return jsonResponse({ error: "missing_code" }, 400);
-  const result = await env.DB.prepare("DELETE FROM promo_codes WHERE code = ?").bind(code).run();
+  const [, result] = await env.DB.batch([
+    env.DB.prepare("DELETE FROM promo_redemptions WHERE code = ?").bind(code),
+    env.DB.prepare("DELETE FROM promo_codes WHERE code = ?").bind(code)
+  ]);
   if (!result.meta || result.meta.changes === 0) return jsonResponse({ error: "not_found" }, 404);
   return jsonResponse({ ok: true });
 }
@@ -2921,7 +3022,7 @@ async function handleTasksList(request, env) {
      LEFT JOIN admin_task_claims c ON c.task_id = t.id AND c.telegram_id = ?
      WHERE t.section = ? AND t.is_active = 1 AND (t.max_claims IS NULL OR t.claims_count < t.max_claims)
        AND c.telegram_id IS NULL
-     ORDER BY (t.pinned_at IS NULL) ASC, t.pinned_at ASC, t.display_order ASC, t.id ASC`
+     ORDER BY (t.pinned_at IS NULL) ASC, t.pinned_at ASC, t.display_order ASC, t.id ${tasksIdOrder(section)}`
   ).bind(telegramId, section).all();
   const tasks = (result.results || []).map((t) => ({
     id: t.id,
@@ -3342,9 +3443,13 @@ async function authenticateRequest(request, env, preParsedBody) {
   const username = tgUser.username || tgUser.first_name || null;
   const startParam = params.get("start_param");
   let referredBy = null;
+  let trackingCode = null;
   if (startParam && startParam.startsWith("ref_")) {
     const parsed = parseInt(startParam.replace("ref_", ""), 10);
     if (!isNaN(parsed) && parsed !== telegramId) referredBy = parsed;
+  } else if (startParam && startParam.startsWith("trk_")) {
+    const code = startParam.slice(4);
+    if (TRACKING_CODE_PATTERN.test(code)) trackingCode = code;
   }
   return {
     ok: true,
@@ -3354,7 +3459,8 @@ async function authenticateRequest(request, env, preParsedBody) {
     firstName: tgUser.first_name || null,
     lastName: tgUser.last_name || null,
     photoUrl: tgUser.photo_url || null,
-    referredBy
+    referredBy,
+    trackingCode
   };
 }
 

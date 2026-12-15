@@ -63,6 +63,7 @@ CREATE TABLE users (
   checkin6_claimed_date TEXT,
   sponsored_task_count INTEGER DEFAULT 0,
   sponsored_task_date TEXT,
+  tracking_code TEXT,
   FOREIGN KEY (referred_by) REFERENCES users(telegram_id)
 );
 
@@ -186,6 +187,12 @@ CREATE TABLE ambassador_grants (
   value_usd REAL
 );
 
+CREATE TABLE tracking_links (
+  code TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+
 CREATE TABLE leaderboard_payouts (
   week_key TEXT PRIMARY KEY,
   paid_at INTEGER NOT NULL,
@@ -201,5 +208,6 @@ CREATE INDEX idx_referrals_referrer_active ON referrals(referrer_id, is_active D
 CREATE INDEX idx_user_pets_boost ON user_pets(pet_id, daily_boost_days);
 CREATE INDEX idx_users_banned ON users(banned_at) WHERE banned_at IS NOT NULL;
 CREATE INDEX idx_users_device_id ON users(device_id) WHERE device_id IS NOT NULL;
+CREATE INDEX idx_users_tracking_code ON users(tracking_code) WHERE tracking_code IS NOT NULL;
 CREATE INDEX idx_weekly_active_referrals ON users(weekly_active_referrals DESC);
 CREATE INDEX idx_withdrawals_telegram_id ON withdrawals(telegram_id);
