@@ -8197,7 +8197,7 @@ function copyTelegramId(btn){
 }
 
 // Local Cache
-var LOCAL_CACHE_TTL_MS = 15 * 60 * 1000;
+var LOCAL_CACHE_TTL_MS = 10 * 60 * 1000;
 function localCacheKey(name){
   var uid = 0;
   try{
@@ -8564,7 +8564,7 @@ function renderGuardianUI(){
   }
 }
 function applyGuardianState(data){
-  // the lifetime count only grows; the Realm data can be up to 15 minutes old (kept on the device), so it never
+  // the lifetime count only grows; the Realm data can be up to 10 minutes old (kept on the device), so it never
   // takes the count below the one /api/user or the ads since have already shown
   guardianState.adsWatched = Math.max(data.ads_watched || 0, guardianState.adsWatched);
   guardianState.threshold = data.threshold || 4000;

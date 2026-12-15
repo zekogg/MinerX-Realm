@@ -3834,7 +3834,7 @@ async function rejectWithdrawal(env, withdrawalId) {
 // It then looks for the transaction on the chain: found → approved as with a TxID reply; surely not sent → back to
 // pending with the reason (Accept can be pressed again); the result could not be learned → back to pending with
 // Accept turned off, so it is never sent twice, and the admin checks the wallet
-const WITHDRAW_AUTO_MAX_GRAM = 0.2;
+const WITHDRAW_AUTO_MAX_GRAM = 1;
 const WITHDRAW_AUTO_COMMENT = "MinerXRealm";
 // kept in the bot wallet above the amount, for the network fee (about 0.003 Gram)
 const WITHDRAW_AUTO_FEE_RESERVE_NANO = 10000000n;
