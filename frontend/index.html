@@ -3143,6 +3143,46 @@ img[alt="Penguin"].mystery-box__pick-art{ transform:scale(1.45); }
 .nav__btn.is-active[data-page="page-wallet"]{  color:var(--c-nav-wallet-icon); }
 .nav__btn.is-active{ opacity:1; }
 .nav__btn.is-active svg{ filter:drop-shadow(0 0 calc(7px * var(--s)) currentColor); }
+/* Active tab bubble: one pressed-in circle behind Tasks / Friends / Wallet. It slides to the tab picked, then its rim
+   (in that tab's colour) is drawn once around it. Placed by placeNavBubble(); out of the flex flow, so no tab moves.
+   The drawing needs --nav-rim registered (CSS.registerProperty in the page code); without it the rim simply shows */
+.nav__btn{ position:relative; z-index:1; }
+.nav-bubble{
+  position:absolute; left:0; top:50%; z-index:0; pointer-events:none;
+  width:calc(54px * var(--s)); height:calc(54px * var(--s)); margin-top:calc(-27px * var(--s)); border-radius:50%;
+  opacity:0; transition:transform .32s cubic-bezier(.3,.8,.3,1), opacity .2s ease;
+}
+.nav-bubble.is-shown{ opacity:1; }
+.nav-bubble.no-slide{ transition:opacity .2s ease; }
+.nav-bubble[data-tab="page-tasks"]{   --nav-rgb:74,158,255; }
+.nav-bubble[data-tab="page-friends"]{ --nav-rgb:251,113,133; }
+.nav-bubble[data-tab="page-wallet"]{  --nav-rgb:33,211,237; }
+.nav-bubble::before, .nav-bubble::after{ content:""; position:absolute; inset:0; border-radius:50%; }
+.nav-bubble::before{
+  background:radial-gradient(90% 90% at 60% 75%, #27242e, #15131a 70%);
+  box-shadow:
+    inset 0 calc(3px * var(--s)) calc(6px * var(--s)) rgba(0,0,0,.65),
+    inset 0 calc(-1px * var(--s)) calc(2px * var(--s)) rgba(255,255,255,.06);
+}
+.nav-bubble::after{
+  padding:calc(1.2px * var(--s));
+  background:linear-gradient(160deg, rgba(var(--nav-rgb),.62), rgba(255,255,255,.05) 55%, rgba(var(--nav-rgb),.25));
+  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor; mask-composite:exclude;
+}
+.nav-bubble.is-rim-hidden::after{ opacity:0; }
+@keyframes nav-bubble-rim{ from{ --nav-rim:0deg; } to{ --nav-rim:360deg; } }
+.nav-bubble.is-drawing::after{
+  -webkit-mask:conic-gradient(#000 var(--nav-rim), transparent 0), linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite:source-in, xor;
+  mask:conic-gradient(#000 var(--nav-rim), transparent 0), linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite:intersect, exclude;
+  animation:nav-bubble-rim .4s ease-out;
+}
+@media (prefers-reduced-motion: reduce){
+  .nav-bubble{ transition:none; }
+  .nav-bubble.is-drawing::after{ animation:none; }
+}
 .pod{
   position:relative; width:calc(66px * var(--s)); height:calc(66px * var(--s)); border-radius:50%;
   display:flex; flex-direction:column; align-items:center; justify-content:center;
@@ -5292,6 +5332,7 @@ body.reduce-motion .firefly{
         </span>
       </button>
       <div class="nav__console">
+        <span class="nav-bubble" aria-hidden="true"></span>
         <button class="nav__btn" data-page="page-tasks">
           <span class="nav__btn-icon-wrap"><img draggable="false" src="/Task%20icon%20.svg" alt="Tasks" style="width:calc(25.2px * var(--s));height:calc(25.2px * var(--s));"></span>
           <span>Tasks</span>
@@ -7828,12 +7869,53 @@ fetchUserData();
   }catch(e){   }
   var navButtons = document.querySelectorAll('.nav [data-page]');
   var pages = document.querySelectorAll('.page');
+  // Active tab bubble (.nav-bubble): slides to Tasks / Friends / Wallet, then its rim is drawn once (--nav-rim, an
+  // angle: it can only be animated once registered, so without CSS.registerProperty the rim simply shows). From
+  // Earn or Realm it appears in place; on those two it is hidden.
+  var navBubble = document.querySelector('.nav-bubble');
+  var navRimDrawable = false;
+  try{
+    if (window.CSS && typeof CSS.registerProperty === 'function'){
+      CSS.registerProperty({ name: '--nav-rim', syntax: '<angle>', inherits: false, initialValue: '360deg' });
+      navRimDrawable = true;
+    }
+  }catch(e){ navRimDrawable = !!(e && e.name === 'InvalidModificationError'); }
+  var navRimTimer = null;
+  function placeNavBubble(pageId, instant){
+    if (!navBubble) return;
+    var shown = navBubble.classList.contains('is-shown');
+    // the same tab tapped again: the bubble is already there (and its rim may still be drawing)
+    if (!instant && shown && navBubble.getAttribute('data-tab') === pageId) return;
+    clearTimeout(navRimTimer);
+    navBubble.classList.remove('is-drawing');
+    var tab = document.querySelector('.nav__btn[data-page="' + pageId + '"]');
+    if (!tab){
+      navBubble.classList.remove('is-shown', 'is-rim-hidden');
+      return;
+    }
+    var slide = !instant && shown;
+    navBubble.classList.toggle('no-slide', !slide);
+    navBubble.style.transform = 'translateX(' + (tab.offsetLeft + tab.offsetWidth / 2 - navBubble.offsetWidth / 2) + 'px)';
+    navBubble.setAttribute('data-tab', pageId);
+    navBubble.classList.add('is-shown');
+    if (instant || !navRimDrawable){
+      navBubble.classList.remove('is-rim-hidden');
+      return;
+    }
+    navBubble.classList.add('is-rim-hidden');
+    navRimTimer = setTimeout(function(){
+      navBubble.classList.remove('is-rim-hidden');
+      void navBubble.offsetWidth; // the class was removed above: this restarts the drawing
+      navBubble.classList.add('is-drawing');
+    }, slide ? 320 : 0);
+  }
   function goTo(pageId){
     pages.forEach(function(p){ p.classList.toggle('is-active', p.id === pageId); });
     navButtons.forEach(function(btn){
       var active = btn.getAttribute('data-page') === pageId;
       btn.classList.toggle('is-active', active);
     });
+    placeNavBubble(pageId, false);
     if (pageId === 'page-tasks' && typeof onDailyAdsOpened === 'function' &&
         document.getElementById('task-panel-daily').classList.contains('is-active')) onDailyAdsOpened();
     if (pageId === 'page-realm'){
@@ -7847,6 +7929,11 @@ fetchUserData();
     btn.addEventListener('click', function(){
       goTo(btn.getAttribute('data-page'));
     });
+  });
+  // after a resize the tabs move with the new scale, so the bubble is put back under the active one at once
+  window.addEventListener('resize', function(){
+    var activeTab = document.querySelector('.nav__btn.is-active');
+    if (activeTab) placeNavBubble(activeTab.getAttribute('data-page'), true);
   });
 
   // Gift Pick Selection
