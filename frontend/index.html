@@ -8435,8 +8435,8 @@ function onStorageUpgradeConfirm(){
 
 // Exclusive Pets (Happy Dog / Guardian)
 // speed: the claimed pet's own speed (from the server), so an older claim shows what it really mines
-var happyDogState = { activeFriends: 0, threshold: 100, claimed: false, busy: false, speed: 20 };
-var guardianState = { adsWatched: 0, threshold: 4000, claimed: false, busy: false, speed: 25 };
+var happyDogState = { activeFriends: 0, threshold: 100, claimed: false, busy: false, speed: 10 };
+var guardianState = { adsWatched: 0, threshold: 4000, claimed: false, busy: false, speed: 10 };
 function renderHappyDogUI(){
   var pct = Math.min(100, Math.round((happyDogState.activeFriends / happyDogState.threshold) * 100));
   var progressBadge = document.getElementById('hd-progress-badge');
