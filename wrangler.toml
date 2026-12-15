@@ -26,6 +26,11 @@ class_name = "DepositChecker"
 name = "WITHDRAW_SENDER"
 class_name = "WithdrawSender"
 
+# Broadcast (/broadcast in the bot, then Admin Panel → Broadcast): sends the admin's message to every user in batches
+[[durable_objects.bindings]]
+name = "BROADCAST_SENDER"
+class_name = "BroadcastSender"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["DepositChecker"]
@@ -33,6 +38,10 @@ new_sqlite_classes = ["DepositChecker"]
 [[migrations]]
 tag = "v2"
 new_sqlite_classes = ["WithdrawSender"]
+
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["BroadcastSender"]
 
 # يشغّل scheduled() في worker.js (لا علاقة له بحصة الطلبات العادية):
 # - "0 0 * * *"   كل يوم 00:00 UTC: يختار تركيبة Daily Combo الجديدة ويرسلها للأدمن فقط.

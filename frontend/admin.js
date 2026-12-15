@@ -2,10 +2,10 @@
 // button and the loader); the server checks the admin on every request anyway
 (function(){
   var style = document.createElement('style');
-  style.textContent = "#modal-admin{ z-index:200; align-items:flex-start; padding:0; overflow-y:auto; -webkit-overflow-scrolling:touch; }\n#modal-admin .ap-wrap{\n  width:100%; min-height:100%; box-sizing:border-box; padding:calc(20px * var(--s)) calc(16px * var(--s)) calc(40px * var(--s));\n  background:radial-gradient(calc(600px * var(--s)) calc(380px * var(--s)) at 50% 0%, var(--bg-glow-1), transparent 60%), var(--bg);\n}\n.ap-card{ background:rgba(36,28,56,.75); border:1px solid rgba(196,181,253,.14); border-radius:calc(16px * var(--s)); padding:calc(16px * var(--s)); margin-bottom:calc(14px * var(--s)); }\n/* the task editor opens over the admin panel: a solid card so nothing behind it shows through */\n#modal-admin-task .ap-card{\n  background:linear-gradient(180deg, #2a2142, #1b1530);\n  border-color:rgba(196,181,253,.3);\n  box-shadow:0 calc(18px * var(--s)) calc(40px * var(--s)) rgba(0,0,0,.6);\n}\n.ap-title{ font-family:var(--font-display); font-weight:800; font-size:calc(14px * var(--s)); color:#f0d878; margin:0 0 calc(10px * var(--s)); }\n.ap-label{ font-size:calc(10px * var(--s)); color:var(--ink-dim); text-transform:uppercase; letter-spacing:.3px; margin-bottom:calc(5px * var(--s)); display:block; }\n.ap-input{ width:100%; background:rgba(16,12,26,.6); border:1px solid rgba(196,181,253,.18); border-radius:calc(10px * var(--s)); padding:calc(9px * var(--s)) calc(11px * var(--s)); color:var(--ink); font-size:calc(13px * var(--s)); box-sizing:border-box; }\n.ap-row{ display:flex; align-items:center; gap:calc(8px * var(--s)); }\n.ap-btn{ background:linear-gradient(135deg,#f0d878,#c9973a); color:#100c1a; font-family:var(--font-display); font-weight:800; font-size:calc(12px * var(--s)); border:none; border-radius:calc(10px * var(--s)); padding:calc(9px * var(--s)) calc(14px * var(--s)); cursor:pointer; flex-shrink:0; }\n.ap-btn-outline{ background:transparent; border:1px solid rgba(196,181,253,.3); color:var(--ink); font-size:calc(11px * var(--s)); font-weight:700; border-radius:calc(10px * var(--s)); padding:calc(8px * var(--s)) calc(12px * var(--s)); cursor:pointer; }\n.ap-tab{ flex:1; text-align:center; border:1px solid rgba(196,181,253,.2); color:var(--ink-dim); font-size:calc(11px * var(--s)); font-weight:700; border-radius:calc(20px * var(--s)); padding:calc(7px * var(--s)) 0; cursor:pointer; }\n.ap-tab.is-active{ background:rgba(240,216,120,.16); border-color:rgba(240,216,120,.4); color:#f0d878; }\n.ap-btn-danger{ background:linear-gradient(135deg,#e2725f,#b4402f); color:#fff; }\n.ap-linked-row{ display:flex; justify-content:space-between; gap:calc(8px * var(--s)); padding:calc(6px * var(--s)) 0; border-bottom:1px solid rgba(196,181,253,.08); font-size:calc(12px * var(--s)); }\n.ap-linked-row span:first-child{ color:var(--ink); font-weight:600; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }\n.ap-linked-row span:last-child{ color:var(--ink-dim); flex-shrink:0; }\n.ap-info-row{ display:flex; justify-content:space-between; padding:calc(6px * var(--s)) 0; border-bottom:1px solid rgba(196,181,253,.08); font-size:calc(12px * var(--s)); }\n.ap-info-row span:first-child{ color:var(--ink-dim); }\n.ap-info-row span:last-child{ color:var(--ink); font-weight:600; }\n.ap-task-row{ display:flex; align-items:center; gap:calc(8px * var(--s)); background:rgba(16,12,26,.4); border-radius:calc(10px * var(--s)); padding:calc(8px * var(--s)); margin-bottom:calc(8px * var(--s)); }\n.ap-task-icon{ width:calc(34px * var(--s)); height:calc(34px * var(--s)); border-radius:calc(8px * var(--s)); background:rgba(196,181,253,.14); flex-shrink:0; object-fit:cover; }\n.ap-task-actions{ display:flex; gap:calc(6px * var(--s)); flex-shrink:0; }\n.ap-task-actions span{ cursor:pointer; font-size:calc(14px * var(--s)); color:var(--ink-dim); }";
+  style.textContent = "#modal-admin{ z-index:200; align-items:flex-start; padding:0; overflow-y:auto; -webkit-overflow-scrolling:touch; }\n#modal-admin .ap-wrap{\n  width:100%; min-height:100%; box-sizing:border-box; padding:calc(20px * var(--s)) calc(16px * var(--s)) calc(40px * var(--s));\n  background:radial-gradient(calc(600px * var(--s)) calc(380px * var(--s)) at 50% 0%, var(--bg-glow-1), transparent 60%), var(--bg);\n}\n.ap-card{ background:rgba(36,28,56,.75); border:1px solid rgba(196,181,253,.14); border-radius:calc(16px * var(--s)); padding:calc(16px * var(--s)); margin-bottom:calc(14px * var(--s)); }\n/* the task editor opens over the admin panel: a solid card so nothing behind it shows through */\n#modal-admin-task .ap-card{\n  background:linear-gradient(180deg, #2a2142, #1b1530);\n  border-color:rgba(196,181,253,.3);\n  box-shadow:0 calc(18px * var(--s)) calc(40px * var(--s)) rgba(0,0,0,.6);\n}\n.ap-title{ font-family:var(--font-display); font-weight:800; font-size:calc(14px * var(--s)); color:#f0d878; margin:0 0 calc(10px * var(--s)); }\n.ap-label{ font-size:calc(10px * var(--s)); color:var(--ink-dim); text-transform:uppercase; letter-spacing:.3px; margin-bottom:calc(5px * var(--s)); display:block; }\n.ap-input{ width:100%; background:rgba(16,12,26,.6); border:1px solid rgba(196,181,253,.18); border-radius:calc(10px * var(--s)); padding:calc(9px * var(--s)) calc(11px * var(--s)); color:var(--ink); font-size:calc(13px * var(--s)); box-sizing:border-box; }\n.ap-row{ display:flex; align-items:center; gap:calc(8px * var(--s)); }\n.ap-btn{ background:linear-gradient(135deg,#f0d878,#c9973a); color:#100c1a; font-family:var(--font-display); font-weight:800; font-size:calc(12px * var(--s)); border:none; border-radius:calc(10px * var(--s)); padding:calc(9px * var(--s)) calc(14px * var(--s)); cursor:pointer; flex-shrink:0; }\n.ap-btn-outline{ background:transparent; border:1px solid rgba(196,181,253,.3); color:var(--ink); font-size:calc(11px * var(--s)); font-weight:700; border-radius:calc(10px * var(--s)); padding:calc(8px * var(--s)) calc(12px * var(--s)); cursor:pointer; }\n.ap-tab{ flex:1; text-align:center; border:1px solid rgba(196,181,253,.2); color:var(--ink-dim); font-size:calc(11px * var(--s)); font-weight:700; border-radius:calc(20px * var(--s)); padding:calc(7px * var(--s)) 0; cursor:pointer; }\n.ap-tab.is-active{ background:rgba(240,216,120,.16); border-color:rgba(240,216,120,.4); color:#f0d878; }\n.ap-btn-danger{ background:linear-gradient(135deg,#e2725f,#b4402f); color:#fff; }\n.ap-linked-row{ display:flex; justify-content:space-between; gap:calc(8px * var(--s)); padding:calc(6px * var(--s)) 0; border-bottom:1px solid rgba(196,181,253,.08); font-size:calc(12px * var(--s)); }\n.ap-linked-row span:first-child{ color:var(--ink); font-weight:600; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }\n.ap-linked-row span:last-child{ color:var(--ink-dim); flex-shrink:0; }\n.ap-info-row{ display:flex; justify-content:space-between; padding:calc(6px * var(--s)) 0; border-bottom:1px solid rgba(196,181,253,.08); font-size:calc(12px * var(--s)); }\n.ap-info-row span:first-child{ color:var(--ink-dim); }\n.ap-info-row span:last-child{ color:var(--ink); font-weight:600; }\n.ap-task-row{ display:flex; align-items:center; gap:calc(8px * var(--s)); background:rgba(16,12,26,.4); border-radius:calc(10px * var(--s)); padding:calc(8px * var(--s)); margin-bottom:calc(8px * var(--s)); }\n.ap-task-icon{ width:calc(34px * var(--s)); height:calc(34px * var(--s)); border-radius:calc(8px * var(--s)); background:rgba(196,181,253,.14); flex-shrink:0; object-fit:cover; }\n.ap-task-actions{ display:flex; gap:calc(6px * var(--s)); flex-shrink:0; }\n.ap-task-actions span{ cursor:pointer; font-size:calc(14px * var(--s)); color:var(--ink-dim); }\n/* Broadcast */\n.ap-bc-note{ font-size:calc(11px * var(--s)); color:var(--ink-dim); margin-top:calc(8px * var(--s)); line-height:1.4; }\n.ap-bc-btn{ background:rgba(16,12,26,.4); border:1px solid rgba(196,181,253,.1); border-radius:calc(12px * var(--s)); padding:calc(10px * var(--s)); margin-bottom:calc(8px * var(--s)); }\n.ap-bc-btn .ap-input{ margin-top:calc(8px * var(--s)); }\n.ap-bc-del{ cursor:pointer; flex-shrink:0; font-size:calc(15px * var(--s)); padding:0 calc(4px * var(--s)); }\n.ap-bc-add{ display:inline-flex; align-items:center; background:rgba(255,255,255,.04); border:1px solid rgba(196,181,253,.28); color:var(--ink); font-size:calc(12px * var(--s)); font-weight:700; border-radius:999px; padding:calc(9px * var(--s)) calc(16px * var(--s)); cursor:pointer; }\n.ap-bc-check{ display:flex; align-items:center; gap:calc(8px * var(--s)); font-size:calc(12px * var(--s)); color:var(--ink); margin-top:calc(12px * var(--s)); }\n.ap-bc-hist{ font-size:calc(11px * var(--s)); padding:calc(8px * var(--s)) 0; border-bottom:1px solid rgba(196,181,253,.08); }\n.ap-bc-hist-msg{ color:var(--ink); font-weight:600; margin:calc(4px * var(--s)) 0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }\n#modal-admin button:disabled{ opacity:.45; cursor:default; }\n";
   document.head.appendChild(style);
   var holder = document.createElement('div');
-  holder.innerHTML = "  <!-- Admin Panel -->\n  <div class=\"modal-overlay\" id=\"modal-admin\" data-no-i18n>\n    <div class=\"ap-wrap\">\n      <div style=\"display:flex;align-items:center;justify-content:space-between;margin-bottom:calc(16px * var(--s));\">\n        <button class=\"ap-btn-outline\" onclick=\"closeModal('modal-admin')\">\u2190 Back</button>\n        <div style=\"font-family:var(--font-display);font-weight:800;font-size:calc(16px * var(--s));color:#f0d878;\">Admin</div>\n        <span style=\"width:calc(60px * var(--s));\"></span>\n      </div>\n\n      <!-- Admin: Find User -->\n      <div class=\"ap-card\">\n        <h2 class=\"ap-title\">\ud83d\udd0d Find User</h2>\n        <div class=\"ap-row\">\n          <input class=\"ap-input\" id=\"ap-find-input\" placeholder=\"Telegram ID\" inputmode=\"numeric\">\n          <button class=\"ap-btn\" onclick=\"adminFindUser()\">Search</button>\n        </div>\n        <div id=\"ap-find-result\" style=\"display:none;margin-top:calc(14px * var(--s));padding-top:calc(14px * var(--s));border-top:1px solid rgba(196,181,253,.1);\">\n          <div id=\"ap-find-name\" style=\"font-weight:700;font-size:calc(13px * var(--s));color:var(--ink);margin-bottom:calc(10px * var(--s));\">\u2014</div>\n          <div class=\"ap-row\">\n            <div style=\"flex:1;\">\n              <label class=\"ap-label\">Coins (Exchangeable)</label>\n              <input class=\"ap-input\" id=\"ap-find-coins\" inputmode=\"decimal\" oninput=\"adminRenderTotalCoins()\">\n            </div>\n          </div>\n          <div class=\"ap-row\" style=\"margin-top:calc(8px * var(--s));\">\n            <div style=\"flex:1;\">\n              <label class=\"ap-label\">Locked Coins (Deposited)</label>\n              <input class=\"ap-input\" id=\"ap-find-locked\" inputmode=\"decimal\" oninput=\"adminRenderTotalCoins()\">\n            </div>\n          </div>\n          <div class=\"ap-row\" style=\"margin-top:calc(8px * var(--s));\">\n            <div style=\"flex:1;\">\n              <label class=\"ap-label\">Gram</label>\n              <input class=\"ap-input\" id=\"ap-find-gram\" inputmode=\"decimal\">\n            </div>\n          </div>\n          <div class=\"ap-info-row\" style=\"border-bottom:none;margin-top:calc(4px * var(--s));\"><span>Total Coins</span><span id=\"ap-find-total-coins\">0</span></div>\n          <button class=\"ap-btn\" style=\"width:100%;margin-top:calc(10px * var(--s));box-sizing:border-box;\" onclick=\"adminSaveBalance()\">Save Balance</button>\n          <div style=\"margin-top:calc(14px * var(--s));\">\n            <div class=\"ap-info-row\"><span>Registered</span><span id=\"ap-find-registered\">\u2014</span></div>\n            <div class=\"ap-info-row\"><span>Invited by</span><span id=\"ap-find-invited-by\">\u2014</span></div>\n            <div class=\"ap-info-row\"><span>Ads Watched</span><span id=\"ap-find-ads\">0</span></div>\n            <div class=\"ap-info-row\"><span>Invites</span><span id=\"ap-find-invites\">0</span></div>\n            <div class=\"ap-info-row\"><span>Active Invites</span><span id=\"ap-find-active-invites\">0</span></div>\n            <div class=\"ap-info-row\"><span>Ads by Active Referrals</span><span id=\"ap-find-ref-ads-active\">0</span></div>\n            <div class=\"ap-info-row\"><span>Ads by Inactive Referrals</span><span id=\"ap-find-ref-ads-inactive\">0</span></div>\n            <div class=\"ap-info-row\"><span>Ads by All Referrals</span><span id=\"ap-find-ref-ads-all\">0</span></div>\n            <div class=\"ap-info-row\"><span>Referrals Commission</span><span id=\"ap-find-referral-commission\">0</span></div>\n            <div class=\"ap-info-row\"><span>Total Speed</span><span id=\"ap-find-speed\">+0 Coins/hr</span></div>\n            <div class=\"ap-info-row\"><span>Total Deposit</span><span id=\"ap-find-deposit\">0 Gram</span></div>\n            <div class=\"ap-info-row\"><span>Total Withdraw</span><span id=\"ap-find-withdraw\">0 Gram</span></div>\n            <div class=\"ap-info-row\" style=\"border-bottom:none;\"><span>Status</span><span id=\"ap-find-status\">\u2014</span></div>\n            <label class=\"ap-label\" style=\"margin-top:calc(12px * var(--s));\">Linked Accounts</label>\n            <div id=\"ap-find-linked\"></div>\n            <button class=\"ap-btn ap-btn-danger\" id=\"ap-find-ban-linked\" style=\"display:none;width:100%;margin-top:calc(10px * var(--s));box-sizing:border-box;\" onclick=\"adminBanLinked()\">Ban All Linked</button>\n          </div>\n        </div>\n      </div>\n\n      <!-- Admin: Ban User -->\n      <div class=\"ap-card\">\n        <h2 class=\"ap-title\">\ud83d\udeab Ban User</h2>\n        <label class=\"ap-label\">Telegram ID</label>\n        <input class=\"ap-input\" id=\"ap-ban-id\" placeholder=\"Telegram ID\" inputmode=\"numeric\">\n        <div class=\"ap-row\" style=\"margin-top:calc(12px * var(--s));\">\n          <button class=\"ap-btn ap-btn-danger\" style=\"flex:1;\" onclick=\"adminSetBan(true)\">Ban</button>\n          <button class=\"ap-btn-outline\" style=\"flex:1;\" onclick=\"adminSetBan(false)\">Unban</button>\n        </div>\n        <button class=\"ap-btn-outline\" id=\"ap-ban-history-btn\" style=\"width:100%;margin-top:calc(8px * var(--s));box-sizing:border-box;\" onclick=\"adminToggleBannedList()\">Banned Users</button>\n        <div id=\"ap-ban-list\" style=\"margin-top:calc(14px * var(--s));display:none;\"></div>\n      </div>\n\n      <!-- Admin: Stuck Withdrawals -->\n      <div class=\"ap-card\">\n        <h2 class=\"ap-title\">\ud83d\udcb8 Stuck Withdrawals</h2>\n        <div style=\"font-size:calc(11px * var(--s));color:var(--ink-dim);\">Pending requests that never reached you are sent to you again with their buttons.</div>\n        <button class=\"ap-btn\" id=\"ap-wd-resend-btn\" style=\"width:100%;margin-top:calc(12px * var(--s));box-sizing:border-box;\" onclick=\"adminResendStuckWithdrawals()\">Resend Stuck Withdrawals</button>\n      </div>\n\n      <!-- Admin: Tasks -->\n      <div class=\"ap-card\">\n        <h2 class=\"ap-title\">\ud83d\uddc2 Tasks \u2014 Special / Partner</h2>\n        <button class=\"ap-btn\" style=\"width:100%;margin-top:calc(12px * var(--s));box-sizing:border-box;\" onclick=\"adminOpenTaskModal(null)\">+ Add A Task</button>\n        <button class=\"ap-btn-outline\" id=\"ap-tasks-history-btn\" style=\"width:100%;margin-top:calc(8px * var(--s));box-sizing:border-box;\" onclick=\"adminToggleTasksList()\">Show Tasks</button>\n        <div id=\"ap-tasks-section\" style=\"display:none;margin-top:calc(14px * var(--s));\">\n          <div class=\"ap-row\">\n            <div class=\"ap-tab ap-task-tab is-active\" data-section=\"special\" onclick=\"adminSwitchTaskTab('special')\">Special</div>\n            <div class=\"ap-tab ap-task-tab\" data-section=\"partner\" onclick=\"adminSwitchTaskTab('partner')\">Partner</div>\n          </div>\n          <div id=\"ap-tasks-list\" style=\"margin-top:calc(12px * var(--s));\"></div>\n        </div>\n      </div>\n\n      <!-- Admin: Promo Code -->\n      <div class=\"ap-card\">\n        <h2 class=\"ap-title\">\ud83c\udff7 Create Promo Code</h2>\n        <label class=\"ap-label\">Code</label>\n        <input class=\"ap-input\" id=\"ap-promo-code\" placeholder=\"e.g. MINERX2026\">\n        <div class=\"ap-row\" style=\"margin-top:calc(10px * var(--s));\">\n          <div style=\"flex:1;\">\n            <label class=\"ap-label\">Reward</label>\n            <input class=\"ap-input\" id=\"ap-promo-reward\" inputmode=\"decimal\" placeholder=\"e.g. 500\">\n          </div>\n          <div style=\"flex:1;\">\n            <label class=\"ap-label\">Currency</label>\n            <select class=\"ap-input\" id=\"ap-promo-currency\">\n              <option value=\"coins\">Coins</option>\n              <option value=\"gram\">Gram</option>\n            </select>\n          </div>\n        </div>\n        <label class=\"ap-label\" style=\"margin-top:calc(10px * var(--s));\">Usage Limit (blank = unlimited)</label>\n        <input class=\"ap-input\" id=\"ap-promo-maxuses\" inputmode=\"numeric\" placeholder=\"e.g. 500\">\n        <button class=\"ap-btn\" style=\"width:100%;margin-top:calc(12px * var(--s));box-sizing:border-box;\" onclick=\"adminCreatePromo()\">Create</button>\n        <button class=\"ap-btn-outline\" id=\"ap-promo-history-btn\" style=\"width:100%;margin-top:calc(8px * var(--s));box-sizing:border-box;\" onclick=\"adminTogglePromoHistory()\">Show History</button>\n        <div id=\"ap-promo-list\" style=\"margin-top:calc(14px * var(--s));display:none;\"></div>\n      </div>\n\n      <!-- Admin: Tracking Links -->\n      <div class=\"ap-card\">\n        <h2 class=\"ap-title\">\ud83d\udd17 Tracking Links</h2>\n        <label class=\"ap-label\">Name</label>\n        <input class=\"ap-input\" id=\"ap-trk-name\" placeholder=\"e.g. TikTok Ads\" maxlength=\"60\">\n        <button class=\"ap-btn\" style=\"width:100%;margin-top:calc(12px * var(--s));box-sizing:border-box;\" onclick=\"adminCreateTrackingLink()\">Create Link</button>\n        <button class=\"ap-btn-outline\" id=\"ap-trk-list-btn\" style=\"width:100%;margin-top:calc(8px * var(--s));box-sizing:border-box;\" onclick=\"adminToggleTrackingList()\">Show Links</button>\n        <div id=\"ap-trk-list\" style=\"margin-top:calc(14px * var(--s));display:none;\"></div>\n      </div>\n\n      <!-- Admin: Deposit Bonus -->\n      <div class=\"ap-card\">\n        <h2 class=\"ap-title\">\ud83c\udf81 Deposit Bonus</h2>\n        <div class=\"ap-info-row\"><span>Status</span><span id=\"ap-bonus-status\">\u2014</span></div>\n        <div class=\"ap-info-row\" style=\"border-bottom:none;\"><span>Ends (UTC)</span><span id=\"ap-bonus-ends\">\u2014</span></div>\n        <div class=\"ap-row\" style=\"margin-top:calc(10px * var(--s));\">\n          <div style=\"flex:1;\">\n            <label class=\"ap-label\">Bonus (%)</label>\n            <input class=\"ap-input\" id=\"ap-bonus-percent\" inputmode=\"numeric\" placeholder=\"5 to 200\">\n          </div>\n          <div style=\"flex:1;\">\n            <label class=\"ap-label\">Duration (days)</label>\n            <input class=\"ap-input\" id=\"ap-bonus-days\" inputmode=\"numeric\" value=\"7\">\n          </div>\n        </div>\n        <div class=\"ap-row\" style=\"margin-top:calc(12px * var(--s));\">\n          <button class=\"ap-btn\" style=\"flex:1;\" onclick=\"adminStartDepositBonus()\">Start</button>\n          <button class=\"ap-btn-outline\" style=\"flex:1;\" onclick=\"adminStopDepositBonus()\">Stop</button>\n        </div>\n      </div>\n\n      <!-- Admin: The Ambassador -->\n      <div class=\"ap-card\">\n        <h2 class=\"ap-title\">\u2b50 The Ambassador</h2>\n        <label class=\"ap-label\">Telegram ID</label>\n        <input class=\"ap-input\" id=\"ap-amb-id\" placeholder=\"Telegram ID\" inputmode=\"numeric\">\n        <label class=\"ap-label\" style=\"margin-top:calc(10px * var(--s));\">Speed (Coins/hr)</label>\n        <input class=\"ap-input\" id=\"ap-amb-speed\" inputmode=\"numeric\" placeholder=\"e.g. 1000\">\n        <label class=\"ap-label\" style=\"margin-top:calc(10px * var(--s));\">Value ($)</label>\n        <input class=\"ap-input\" id=\"ap-amb-value\" inputmode=\"decimal\" placeholder=\"e.g. 50 (empty = unchanged)\">\n        <div class=\"ap-row\" style=\"margin-top:calc(12px * var(--s));\">\n          <button class=\"ap-btn\" style=\"flex:1;\" onclick=\"adminAmbassadorGrant()\">Grant / Update Speed</button>\n          <button class=\"ap-btn-outline\" style=\"flex:1;\" onclick=\"adminAmbassadorRevoke()\">Revoke</button>\n        </div>\n        <button class=\"ap-btn-outline\" id=\"ap-amb-history-btn\" style=\"width:100%;margin-top:calc(8px * var(--s));box-sizing:border-box;\" onclick=\"adminToggleAmbassadorHistory()\">Show History</button>\n        <div id=\"ap-amb-list\" style=\"margin-top:calc(14px * var(--s));display:none;\"></div>\n      </div>\n    </div>\n  </div>\n\n  <!-- Admin Task Editor Modal -->\n  <div class=\"modal-overlay\" id=\"modal-admin-task\" style=\"z-index:210;\" data-no-i18n>\n    <div class=\"ap-card\" style=\"width:100%;max-width:calc(360px * var(--s));max-height:88vh;overflow-y:auto;\">\n      <div style=\"display:flex;align-items:center;justify-content:space-between;margin-bottom:calc(10px * var(--s));\">\n        <div class=\"ap-title\" id=\"ap-task-modal-title\" style=\"margin:0;\">Add A Task</div>\n        <button class=\"ap-btn-outline\" onclick=\"closeModal('modal-admin-task')\">\u2715</button>\n      </div>\n      <label class=\"ap-label\">Task Name</label>\n      <input class=\"ap-input\" id=\"ap-task-title\" placeholder=\"e.g. Follow our X account\">\n      <label class=\"ap-label\" style=\"margin-top:calc(10px * var(--s));\">Description</label>\n      <input class=\"ap-input\" id=\"ap-task-desc\" placeholder=\"Short text shown under the title\">\n      <label class=\"ap-label\" style=\"margin-top:calc(10px * var(--s));\">Link</label>\n      <input class=\"ap-input\" id=\"ap-task-link\" placeholder=\"https://...\">\n      <label class=\"ap-label\" style=\"margin-top:calc(10px * var(--s));\">Show In</label>\n      <div class=\"ap-row\">\n        <div class=\"ap-tab\" id=\"ap-task-section-special\" onclick=\"adminSetTaskFormSection('special')\">Special</div>\n        <div class=\"ap-tab\" id=\"ap-task-section-partner\" onclick=\"adminSetTaskFormSection('partner')\">Partner</div>\n      </div>\n      <div class=\"ap-row\" style=\"margin-top:calc(10px * var(--s));\">\n        <div style=\"flex:1;\">\n          <label class=\"ap-label\">Reward (Coins)</label>\n          <input class=\"ap-input\" id=\"ap-task-reward\" inputmode=\"numeric\" placeholder=\"e.g. 20\">\n        </div>\n        <div style=\"flex:1;\">\n          <label class=\"ap-label\">Max Claims (blank = \u221e)</label>\n          <input class=\"ap-input\" id=\"ap-task-maxclaims\" inputmode=\"numeric\" placeholder=\"e.g. 1000\">\n        </div>\n      </div>\n      <label class=\"ap-label\" style=\"margin-top:calc(10px * var(--s));\">Task Image</label>\n      <div class=\"ap-row\">\n        <div id=\"ap-task-icon-preview\" style=\"width:calc(56px * var(--s));height:calc(56px * var(--s));border-radius:calc(12px * var(--s));background-size:cover;background-position:center;border:calc(1.5px * var(--s)) dashed rgba(196,181,253,.35);flex-shrink:0;\"></div>\n        <label class=\"ap-btn-outline\" style=\"flex:1;text-align:center;\">\n          Upload\n          <input type=\"file\" accept=\"image/*\" style=\"display:none;\" onchange=\"adminHandleTaskImageInput(this)\">\n        </label>\n      </div>\n      <div class=\"ap-row\" style=\"margin-top:calc(16px * var(--s));\">\n        <button class=\"ap-btn-outline\" style=\"flex:1;\" onclick=\"closeModal('modal-admin-task')\">Cancel</button>\n        <button class=\"ap-btn\" style=\"flex:1;\" onclick=\"adminSaveTask()\">Save Task</button>\n      </div>\n    </div>\n  </div>";
+  holder.innerHTML = "  <!-- Admin Panel -->\n  <div class=\"modal-overlay\" id=\"modal-admin\" data-no-i18n>\n    <div class=\"ap-wrap\">\n      <div style=\"display:flex;align-items:center;justify-content:space-between;margin-bottom:calc(16px * var(--s));\">\n        <button class=\"ap-btn-outline\" onclick=\"closeModal('modal-admin')\">\u2190 Back</button>\n        <div style=\"font-family:var(--font-display);font-weight:800;font-size:calc(16px * var(--s));color:#f0d878;\">Admin</div>\n        <span style=\"width:calc(60px * var(--s));\"></span>\n      </div>\n\n      <!-- Admin: Find User -->\n      <div class=\"ap-card\">\n        <h2 class=\"ap-title\">\ud83d\udd0d Find User</h2>\n        <div class=\"ap-row\">\n          <input class=\"ap-input\" id=\"ap-find-input\" placeholder=\"Telegram ID\" inputmode=\"numeric\">\n          <button class=\"ap-btn\" onclick=\"adminFindUser()\">Search</button>\n        </div>\n        <div id=\"ap-find-result\" style=\"display:none;margin-top:calc(14px * var(--s));padding-top:calc(14px * var(--s));border-top:1px solid rgba(196,181,253,.1);\">\n          <div id=\"ap-find-name\" style=\"font-weight:700;font-size:calc(13px * var(--s));color:var(--ink);margin-bottom:calc(10px * var(--s));\">\u2014</div>\n          <div class=\"ap-row\">\n            <div style=\"flex:1;\">\n              <label class=\"ap-label\">Coins (Exchangeable)</label>\n              <input class=\"ap-input\" id=\"ap-find-coins\" inputmode=\"decimal\" oninput=\"adminRenderTotalCoins()\">\n            </div>\n          </div>\n          <div class=\"ap-row\" style=\"margin-top:calc(8px * var(--s));\">\n            <div style=\"flex:1;\">\n              <label class=\"ap-label\">Locked Coins (Deposited)</label>\n              <input class=\"ap-input\" id=\"ap-find-locked\" inputmode=\"decimal\" oninput=\"adminRenderTotalCoins()\">\n            </div>\n          </div>\n          <div class=\"ap-row\" style=\"margin-top:calc(8px * var(--s));\">\n            <div style=\"flex:1;\">\n              <label class=\"ap-label\">Gram</label>\n              <input class=\"ap-input\" id=\"ap-find-gram\" inputmode=\"decimal\">\n            </div>\n          </div>\n          <div class=\"ap-info-row\" style=\"border-bottom:none;margin-top:calc(4px * var(--s));\"><span>Total Coins</span><span id=\"ap-find-total-coins\">0</span></div>\n          <button class=\"ap-btn\" style=\"width:100%;margin-top:calc(10px * var(--s));box-sizing:border-box;\" onclick=\"adminSaveBalance()\">Save Balance</button>\n          <div style=\"margin-top:calc(14px * var(--s));\">\n            <div class=\"ap-info-row\"><span>Registered</span><span id=\"ap-find-registered\">\u2014</span></div>\n            <div class=\"ap-info-row\"><span>Invited by</span><span id=\"ap-find-invited-by\">\u2014</span></div>\n            <div class=\"ap-info-row\"><span>Ads Watched</span><span id=\"ap-find-ads\">0</span></div>\n            <div class=\"ap-info-row\"><span>Invites</span><span id=\"ap-find-invites\">0</span></div>\n            <div class=\"ap-info-row\"><span>Active Invites</span><span id=\"ap-find-active-invites\">0</span></div>\n            <div class=\"ap-info-row\"><span>Ads by Active Referrals</span><span id=\"ap-find-ref-ads-active\">0</span></div>\n            <div class=\"ap-info-row\"><span>Ads by Inactive Referrals</span><span id=\"ap-find-ref-ads-inactive\">0</span></div>\n            <div class=\"ap-info-row\"><span>Ads by All Referrals</span><span id=\"ap-find-ref-ads-all\">0</span></div>\n            <div class=\"ap-info-row\"><span>Referrals Commission</span><span id=\"ap-find-referral-commission\">0</span></div>\n            <div class=\"ap-info-row\"><span>Total Speed</span><span id=\"ap-find-speed\">+0 Coins/hr</span></div>\n            <div class=\"ap-info-row\"><span>Total Deposit</span><span id=\"ap-find-deposit\">0 Gram</span></div>\n            <div class=\"ap-info-row\"><span>Total Withdraw</span><span id=\"ap-find-withdraw\">0 Gram</span></div>\n            <div class=\"ap-info-row\" style=\"border-bottom:none;\"><span>Status</span><span id=\"ap-find-status\">\u2014</span></div>\n            <label class=\"ap-label\" style=\"margin-top:calc(12px * var(--s));\">Linked Accounts</label>\n            <div id=\"ap-find-linked\"></div>\n            <button class=\"ap-btn ap-btn-danger\" id=\"ap-find-ban-linked\" style=\"display:none;width:100%;margin-top:calc(10px * var(--s));box-sizing:border-box;\" onclick=\"adminBanLinked()\">Ban All Linked</button>\n          </div>\n        </div>\n      </div>\n\n      <!-- Admin: Ban User -->\n      <div class=\"ap-card\">\n        <h2 class=\"ap-title\">\ud83d\udeab Ban User</h2>\n        <label class=\"ap-label\">Telegram ID</label>\n        <input class=\"ap-input\" id=\"ap-ban-id\" placeholder=\"Telegram ID\" inputmode=\"numeric\">\n        <div class=\"ap-row\" style=\"margin-top:calc(12px * var(--s));\">\n          <button class=\"ap-btn ap-btn-danger\" style=\"flex:1;\" onclick=\"adminSetBan(true)\">Ban</button>\n          <button class=\"ap-btn-outline\" style=\"flex:1;\" onclick=\"adminSetBan(false)\">Unban</button>\n        </div>\n        <button class=\"ap-btn-outline\" id=\"ap-ban-history-btn\" style=\"width:100%;margin-top:calc(8px * var(--s));box-sizing:border-box;\" onclick=\"adminToggleBannedList()\">Banned Users</button>\n        <div id=\"ap-ban-list\" style=\"margin-top:calc(14px * var(--s));display:none;\"></div>\n      </div>\n\n      <!-- Admin: Stuck Withdrawals -->\n      <div class=\"ap-card\">\n        <h2 class=\"ap-title\">\ud83d\udcb8 Stuck Withdrawals</h2>\n        <div style=\"font-size:calc(11px * var(--s));color:var(--ink-dim);\">Pending requests that never reached you are sent to you again with their buttons.</div>\n        <button class=\"ap-btn\" id=\"ap-wd-resend-btn\" style=\"width:100%;margin-top:calc(12px * var(--s));box-sizing:border-box;\" onclick=\"adminResendStuckWithdrawals()\">Resend Stuck Withdrawals</button>\n      </div>\n\n      <!-- Admin: Broadcast -->\n      <div class=\"ap-card\">\n        <h2 class=\"ap-title\">\ud83d\udce2 Broadcast</h2>\n        <div class=\"ap-bc-note\" style=\"margin-top:0;\">Send your message to the bot, reply to it with /broadcast, then tap Refresh.</div>\n        <div id=\"ap-bc-state\" style=\"margin-top:calc(10px * var(--s));\"></div>\n        <div id=\"ap-bc-compose\" style=\"display:none;margin-top:calc(12px * var(--s));\">\n          <label class=\"ap-label\">Buttons</label>\n          <div id=\"ap-bc-buttons\"></div>\n          <button class=\"ap-bc-add\" id=\"ap-bc-add-btn\" onclick=\"adminBroadcastAddButton()\">+ Add a button (optional)</button>\n          <label class=\"ap-bc-check\"><input type=\"checkbox\" id=\"ap-bc-silent\" onchange=\"adminBroadcastEdited()\"> Silent (no notification sound)</label>\n          <button class=\"ap-btn-outline\" id=\"ap-bc-preview-btn\" style=\"width:100%;margin-top:calc(12px * var(--s));box-sizing:border-box;\" onclick=\"adminBroadcastPreview()\">Send Preview</button>\n          <button class=\"ap-btn\" id=\"ap-bc-start-btn\" style=\"width:100%;margin-top:calc(8px * var(--s));box-sizing:border-box;\" onclick=\"adminBroadcastStart()\">Start</button>\n          <div class=\"ap-bc-note\" id=\"ap-bc-start-hint\" style=\"display:none;\"></div>\n        </div>\n        <div class=\"ap-row\" id=\"ap-bc-controls\" style=\"display:none;margin-top:calc(12px * var(--s));\">\n          <button class=\"ap-btn-outline\" id=\"ap-bc-pause-btn\" style=\"flex:1;\" onclick=\"adminBroadcastControl('pause')\">Pause</button>\n          <button class=\"ap-btn\" id=\"ap-bc-resume-btn\" style=\"flex:1;\" onclick=\"adminBroadcastControl('resume')\">Resume</button>\n          <button class=\"ap-btn ap-btn-danger\" id=\"ap-bc-cancel-btn\" style=\"flex:1;\" onclick=\"adminBroadcastControl('cancel')\">Cancel</button>\n        </div>\n        <button class=\"ap-btn-outline\" id=\"ap-bc-refresh-btn\" style=\"width:100%;margin-top:calc(8px * var(--s));box-sizing:border-box;\" onclick=\"adminBroadcastRefresh()\">Refresh</button>\n        <button class=\"ap-btn-outline\" id=\"ap-bc-history-btn\" style=\"width:100%;margin-top:calc(8px * var(--s));box-sizing:border-box;\" onclick=\"adminToggleBroadcastHistory()\">Show History</button>\n        <div id=\"ap-bc-history\" style=\"display:none;margin-top:calc(14px * var(--s));\"></div>\n      </div>\n\n      <!-- Admin: Tasks -->\n      <div class=\"ap-card\">\n        <h2 class=\"ap-title\">\ud83d\uddc2 Tasks \u2014 Special / Partner</h2>\n        <button class=\"ap-btn\" style=\"width:100%;margin-top:calc(12px * var(--s));box-sizing:border-box;\" onclick=\"adminOpenTaskModal(null)\">+ Add A Task</button>\n        <button class=\"ap-btn-outline\" id=\"ap-tasks-history-btn\" style=\"width:100%;margin-top:calc(8px * var(--s));box-sizing:border-box;\" onclick=\"adminToggleTasksList()\">Show Tasks</button>\n        <div id=\"ap-tasks-section\" style=\"display:none;margin-top:calc(14px * var(--s));\">\n          <div class=\"ap-row\">\n            <div class=\"ap-tab ap-task-tab is-active\" data-section=\"special\" onclick=\"adminSwitchTaskTab('special')\">Special</div>\n            <div class=\"ap-tab ap-task-tab\" data-section=\"partner\" onclick=\"adminSwitchTaskTab('partner')\">Partner</div>\n          </div>\n          <div id=\"ap-tasks-list\" style=\"margin-top:calc(12px * var(--s));\"></div>\n        </div>\n      </div>\n\n      <!-- Admin: Promo Code -->\n      <div class=\"ap-card\">\n        <h2 class=\"ap-title\">\ud83c\udff7 Create Promo Code</h2>\n        <label class=\"ap-label\">Code</label>\n        <input class=\"ap-input\" id=\"ap-promo-code\" placeholder=\"e.g. MINERX2026\">\n        <div class=\"ap-row\" style=\"margin-top:calc(10px * var(--s));\">\n          <div style=\"flex:1;\">\n            <label class=\"ap-label\">Reward</label>\n            <input class=\"ap-input\" id=\"ap-promo-reward\" inputmode=\"decimal\" placeholder=\"e.g. 500\">\n          </div>\n          <div style=\"flex:1;\">\n            <label class=\"ap-label\">Currency</label>\n            <select class=\"ap-input\" id=\"ap-promo-currency\">\n              <option value=\"coins\">Coins</option>\n              <option value=\"gram\">Gram</option>\n            </select>\n          </div>\n        </div>\n        <label class=\"ap-label\" style=\"margin-top:calc(10px * var(--s));\">Usage Limit (blank = unlimited)</label>\n        <input class=\"ap-input\" id=\"ap-promo-maxuses\" inputmode=\"numeric\" placeholder=\"e.g. 500\">\n        <button class=\"ap-btn\" style=\"width:100%;margin-top:calc(12px * var(--s));box-sizing:border-box;\" onclick=\"adminCreatePromo()\">Create</button>\n        <button class=\"ap-btn-outline\" id=\"ap-promo-history-btn\" style=\"width:100%;margin-top:calc(8px * var(--s));box-sizing:border-box;\" onclick=\"adminTogglePromoHistory()\">Show History</button>\n        <div id=\"ap-promo-list\" style=\"margin-top:calc(14px * var(--s));display:none;\"></div>\n      </div>\n\n      <!-- Admin: Tracking Links -->\n      <div class=\"ap-card\">\n        <h2 class=\"ap-title\">\ud83d\udd17 Tracking Links</h2>\n        <label class=\"ap-label\">Name</label>\n        <input class=\"ap-input\" id=\"ap-trk-name\" placeholder=\"e.g. TikTok Ads\" maxlength=\"60\">\n        <button class=\"ap-btn\" style=\"width:100%;margin-top:calc(12px * var(--s));box-sizing:border-box;\" onclick=\"adminCreateTrackingLink()\">Create Link</button>\n        <button class=\"ap-btn-outline\" id=\"ap-trk-list-btn\" style=\"width:100%;margin-top:calc(8px * var(--s));box-sizing:border-box;\" onclick=\"adminToggleTrackingList()\">Show Links</button>\n        <div id=\"ap-trk-list\" style=\"margin-top:calc(14px * var(--s));display:none;\"></div>\n      </div>\n\n      <!-- Admin: Deposit Bonus -->\n      <div class=\"ap-card\">\n        <h2 class=\"ap-title\">\ud83c\udf81 Deposit Bonus</h2>\n        <div class=\"ap-info-row\"><span>Status</span><span id=\"ap-bonus-status\">\u2014</span></div>\n        <div class=\"ap-info-row\" style=\"border-bottom:none;\"><span>Ends (UTC)</span><span id=\"ap-bonus-ends\">\u2014</span></div>\n        <div class=\"ap-row\" style=\"margin-top:calc(10px * var(--s));\">\n          <div style=\"flex:1;\">\n            <label class=\"ap-label\">Bonus (%)</label>\n            <input class=\"ap-input\" id=\"ap-bonus-percent\" inputmode=\"numeric\" placeholder=\"5 to 200\">\n          </div>\n          <div style=\"flex:1;\">\n            <label class=\"ap-label\">Duration (days)</label>\n            <input class=\"ap-input\" id=\"ap-bonus-days\" inputmode=\"numeric\" value=\"7\">\n          </div>\n        </div>\n        <div class=\"ap-row\" style=\"margin-top:calc(12px * var(--s));\">\n          <button class=\"ap-btn\" style=\"flex:1;\" onclick=\"adminStartDepositBonus()\">Start</button>\n          <button class=\"ap-btn-outline\" style=\"flex:1;\" onclick=\"adminStopDepositBonus()\">Stop</button>\n        </div>\n      </div>\n\n      <!-- Admin: The Ambassador -->\n      <div class=\"ap-card\">\n        <h2 class=\"ap-title\">\u2b50 The Ambassador</h2>\n        <label class=\"ap-label\">Telegram ID</label>\n        <input class=\"ap-input\" id=\"ap-amb-id\" placeholder=\"Telegram ID\" inputmode=\"numeric\">\n        <label class=\"ap-label\" style=\"margin-top:calc(10px * var(--s));\">Speed (Coins/hr)</label>\n        <input class=\"ap-input\" id=\"ap-amb-speed\" inputmode=\"numeric\" placeholder=\"e.g. 1000\">\n        <label class=\"ap-label\" style=\"margin-top:calc(10px * var(--s));\">Value ($)</label>\n        <input class=\"ap-input\" id=\"ap-amb-value\" inputmode=\"decimal\" placeholder=\"e.g. 50 (empty = unchanged)\">\n        <div class=\"ap-row\" style=\"margin-top:calc(12px * var(--s));\">\n          <button class=\"ap-btn\" style=\"flex:1;\" onclick=\"adminAmbassadorGrant()\">Grant / Update Speed</button>\n          <button class=\"ap-btn-outline\" style=\"flex:1;\" onclick=\"adminAmbassadorRevoke()\">Revoke</button>\n        </div>\n        <button class=\"ap-btn-outline\" id=\"ap-amb-history-btn\" style=\"width:100%;margin-top:calc(8px * var(--s));box-sizing:border-box;\" onclick=\"adminToggleAmbassadorHistory()\">Show History</button>\n        <div id=\"ap-amb-list\" style=\"margin-top:calc(14px * var(--s));display:none;\"></div>\n      </div>\n    </div>\n  </div>\n\n  <!-- Admin Task Editor Modal -->\n  <div class=\"modal-overlay\" id=\"modal-admin-task\" style=\"z-index:210;\" data-no-i18n>\n    <div class=\"ap-card\" style=\"width:100%;max-width:calc(360px * var(--s));max-height:88vh;overflow-y:auto;\">\n      <div style=\"display:flex;align-items:center;justify-content:space-between;margin-bottom:calc(10px * var(--s));\">\n        <div class=\"ap-title\" id=\"ap-task-modal-title\" style=\"margin:0;\">Add A Task</div>\n        <button class=\"ap-btn-outline\" onclick=\"closeModal('modal-admin-task')\">\u2715</button>\n      </div>\n      <label class=\"ap-label\">Task Name</label>\n      <input class=\"ap-input\" id=\"ap-task-title\" placeholder=\"e.g. Follow our X account\">\n      <label class=\"ap-label\" style=\"margin-top:calc(10px * var(--s));\">Description</label>\n      <input class=\"ap-input\" id=\"ap-task-desc\" placeholder=\"Short text shown under the title\">\n      <label class=\"ap-label\" style=\"margin-top:calc(10px * var(--s));\">Link</label>\n      <input class=\"ap-input\" id=\"ap-task-link\" placeholder=\"https://...\">\n      <label class=\"ap-label\" style=\"margin-top:calc(10px * var(--s));\">Show In</label>\n      <div class=\"ap-row\">\n        <div class=\"ap-tab\" id=\"ap-task-section-special\" onclick=\"adminSetTaskFormSection('special')\">Special</div>\n        <div class=\"ap-tab\" id=\"ap-task-section-partner\" onclick=\"adminSetTaskFormSection('partner')\">Partner</div>\n      </div>\n      <div class=\"ap-row\" style=\"margin-top:calc(10px * var(--s));\">\n        <div style=\"flex:1;\">\n          <label class=\"ap-label\">Reward (Coins)</label>\n          <input class=\"ap-input\" id=\"ap-task-reward\" inputmode=\"numeric\" placeholder=\"e.g. 20\">\n        </div>\n        <div style=\"flex:1;\">\n          <label class=\"ap-label\">Max Claims (blank = \u221e)</label>\n          <input class=\"ap-input\" id=\"ap-task-maxclaims\" inputmode=\"numeric\" placeholder=\"e.g. 1000\">\n        </div>\n      </div>\n      <label class=\"ap-label\" style=\"margin-top:calc(10px * var(--s));\">Task Image</label>\n      <div class=\"ap-row\">\n        <div id=\"ap-task-icon-preview\" style=\"width:calc(56px * var(--s));height:calc(56px * var(--s));border-radius:calc(12px * var(--s));background-size:cover;background-position:center;border:calc(1.5px * var(--s)) dashed rgba(196,181,253,.35);flex-shrink:0;\"></div>\n        <label class=\"ap-btn-outline\" style=\"flex:1;text-align:center;\">\n          Upload\n          <input type=\"file\" accept=\"image/*\" style=\"display:none;\" onchange=\"adminHandleTaskImageInput(this)\">\n        </label>\n      </div>\n      <div class=\"ap-row\" style=\"margin-top:calc(16px * var(--s));\">\n        <button class=\"ap-btn-outline\" style=\"flex:1;\" onclick=\"closeModal('modal-admin-task')\">Cancel</button>\n        <button class=\"ap-btn\" style=\"flex:1;\" onclick=\"adminSaveTask()\">Save Task</button>\n      </div>\n    </div>\n  </div>";
   // the windows go where they were in the page, before the Upgrade Storage window
   var before = document.getElementById('modal-upgrade-storage');
   while (holder.firstChild) before.parentNode.insertBefore(holder.firstChild, before);
@@ -653,5 +653,277 @@ function adminAmbassadorRevoke(){
     if (adminPanelState.ambListFetched) adminFetchAmbassadorList();
   }, function(err){
     adminToast(err.error === 'not_found' ? 'Nothing to revoke for this user' : 'Failed to revoke');
+  });
+}
+
+// Admin: Broadcast. The message is made in the bot (reply /broadcast to it); here: buttons, Send Preview, Start and
+// the controls. Nothing is loaded by itself: Refresh (or any action) shows the current state
+adminPanelState.bc = { data: null, buttons: [], silent: false, historyFetched: false, busy: false };
+var ADMIN_BC_KIND_LABELS = { text: 'Text', photo: 'Photo', gif: 'GIF', video: 'Video', audio: 'Audio', voice: 'Voice', file: 'File' };
+var ADMIN_BC_BUTTONS_MAX = 3;
+var ADMIN_BC_BUTTON_TEXT_MAX = 40;
+function adminBroadcastCleanButtons(list){
+  return (list || []).map(function(b){
+    return b.type === 'app' ? { type: 'app', text: String(b.text || '').trim() } : { type: 'url', text: String(b.text || '').trim(), url: String(b.url || '').trim() };
+  });
+}
+// the buttons / Silent here differ from the ones last previewed
+function adminBroadcastDirty(){
+  var bc = adminPanelState.bc;
+  var draft = bc.data && bc.data.draft;
+  if (!draft) return false;
+  return JSON.stringify(adminBroadcastCleanButtons(bc.buttons)) !== JSON.stringify(adminBroadcastCleanButtons(draft.buttons)) ||
+    !!bc.silent !== !!draft.silent;
+}
+function adminBroadcastApply(data, keepEdits){
+  var bc = adminPanelState.bc;
+  bc.data = data;
+  if (!keepEdits){
+    var draft = data.draft;
+    bc.buttons = draft ? adminBroadcastCleanButtons(draft.buttons) : [];
+    bc.silent = draft ? !!draft.silent : false;
+  }
+  adminBroadcastRender();
+  adminBroadcastRenderButtons();
+}
+function adminBroadcastAgo(ms){
+  var s = Math.max(0, Math.round(ms / 1000));
+  if (s < 60) return s + 's ago';
+  var m = Math.round(s / 60);
+  if (m < 60) return m + 'm ago';
+  return Math.floor(m / 60) + 'h ' + (m % 60) + 'm ago';
+}
+// for a value="" attribute (escapeHtmlClient leaves quotes as they are)
+function adminBroadcastAttr(text){
+  return escapeHtmlClient(text).replace(/"/g, '&quot;');
+}
+function adminBroadcastRow(label, value, color){
+  return '<div class="ap-info-row"><span>' + label + '</span><span' + (color ? ' style="color:' + color + ';"' : '') + '>' + value + '</span></div>';
+}
+function adminBroadcastRender(){
+  var bc = adminPanelState.bc;
+  var data = bc.data;
+  var stateEl = document.getElementById('ap-bc-state');
+  if (!stateEl) return;
+  var compose = document.getElementById('ap-bc-compose');
+  var controls = document.getElementById('ap-bc-controls');
+  if (!data){
+    stateEl.innerHTML = '';
+    compose.style.display = 'none';
+    controls.style.display = 'none';
+    return;
+  }
+  var draft = data.draft, run = data.run;
+  var fmt = function(n){ return Number(n || 0).toLocaleString('en-US'); };
+  var html = adminBroadcastRow('Message', draft
+    ? escapeHtmlClient(ADMIN_BC_KIND_LABELS[draft.kind] || draft.kind) + (draft.excerpt ? ' · ' + escapeHtmlClient(draft.excerpt) : '')
+    : 'None yet');
+  var previewOk = !!(draft && draft.previewed && !adminBroadcastDirty());
+  if (draft && (!run || run.status !== 'running')){
+    html += adminBroadcastRow('Preview', previewOk ? 'Sent ✓' : 'Needed', previewOk ? '#7fe3a0' : '#f0b45a');
+  }
+  if (run){
+    var statusText = { running: 'Running', paused: 'Paused', stalled: 'Stalled' }[run.status] || run.status;
+    var statusColor = run.status === 'running' ? '#7fe3a0' : (run.status === 'stalled' ? '#e2725f' : '#f0b45a');
+    if (run.status === 'running' && run.waiting_until) statusText = 'Waiting (Telegram limit)';
+    var pct = run.audience ? Math.min(100, Math.floor(run.processed * 100 / run.audience)) : 0;
+    html += adminBroadcastRow('Status', statusText, statusColor);
+    if (run.pause_reason && run.status === 'paused') html += '<div class="ap-bc-note" style="color:#f0b45a;">' + escapeHtmlClient(run.pause_reason) + '</div>';
+    html += adminBroadcastRow('Progress', fmt(run.processed) + ' / ' + fmt(run.audience) + ' (' + pct + '%)');
+    html += adminBroadcastRow('Delivered', fmt(run.sent));
+    html += adminBroadcastRow('Blocked / Unreachable', fmt(run.blocked));
+    html += adminBroadcastRow('Failed', fmt(run.failed));
+    html += adminBroadcastRow('Uncertain', fmt(run.uncertain));
+    if (run.skipped) html += adminBroadcastRow('Skipped by a restart', 'up to ' + fmt(run.skipped));
+    html += adminBroadcastRow('Speed', run.rate + ' msg/s');
+    html += adminBroadcastRow('Last activity', adminBroadcastAgo(data.now - run.last_activity_at));
+    if (run.status === 'running') html += '<div class="ap-bc-note" style="color:#f0b45a;">⚠️ Don’t merge updates while it’s sending.</div>';
+    if (run.status === 'stalled') html += '<div class="ap-bc-note" style="color:#e2725f;">No activity for over 2 minutes: tap Resume to continue from where it stopped.</div>';
+  }
+  stateEl.innerHTML = html;
+  // buttons and the preview: before a start, or while paused (a paused one can get a new message / buttons)
+  var canCompose = !!draft && (!run || run.status === 'paused');
+  compose.style.display = canCompose ? '' : 'none';
+  var startBtn = document.getElementById('ap-bc-start-btn');
+  startBtn.style.display = run ? 'none' : '';
+  startBtn.disabled = !previewOk;
+  var hint = document.getElementById('ap-bc-start-hint');
+  hint.textContent = previewOk ? '' : (run ? 'Send a preview before Resume.' : 'Send a preview first: Start sends exactly what you previewed.');
+  hint.style.display = previewOk ? 'none' : '';
+  document.getElementById('ap-bc-silent').checked = !!bc.silent;
+  controls.style.display = run ? '' : 'none';
+  if (run){
+    document.getElementById('ap-bc-pause-btn').style.display = run.status === 'running' ? '' : 'none';
+    var resumeBtn = document.getElementById('ap-bc-resume-btn');
+    resumeBtn.style.display = run.status === 'running' ? 'none' : '';
+    resumeBtn.disabled = !previewOk;
+  }
+}
+function adminBroadcastRenderButtons(){
+  var bc = adminPanelState.bc;
+  var list = document.getElementById('ap-bc-buttons');
+  if (!list) return;
+  list.innerHTML = bc.buttons.map(function(b, i){
+    var isApp = b.type === 'app';
+    return '<div class="ap-bc-btn">' +
+      '<div class="ap-row">' +
+        '<div class="ap-tab' + (isApp ? '' : ' is-active') + '" onclick="adminBroadcastSetType(' + i + ',\'url\')">Link</div>' +
+        '<div class="ap-tab' + (isApp ? ' is-active' : '') + '" onclick="adminBroadcastSetType(' + i + ',\'app\')">Open App</div>' +
+        '<span class="ap-bc-del" onclick="adminBroadcastRemoveButton(' + i + ')">🗑</span>' +
+      '</div>' +
+      '<input class="ap-input" placeholder="Button text, e.g. «Open»" maxlength="80" value="' + adminBroadcastAttr(b.text || '') + '" oninput="adminBroadcastSetField(' + i + ',\'text\',this.value)">' +
+      (isApp ? '' : '<input class="ap-input" placeholder="https://t.me/your_bot" inputmode="url" autocapitalize="off" value="' + adminBroadcastAttr(b.url || '') + '" oninput="adminBroadcastSetField(' + i + ',\'url\',this.value)">') +
+    '</div>';
+  }).join('');
+  document.getElementById('ap-bc-add-btn').style.display = bc.buttons.length >= ADMIN_BC_BUTTONS_MAX ? 'none' : '';
+}
+function adminBroadcastEdited(){
+  adminPanelState.bc.silent = document.getElementById('ap-bc-silent').checked;
+  adminBroadcastRender();
+}
+function adminBroadcastAddButton(){
+  var bc = adminPanelState.bc;
+  if (bc.buttons.length >= ADMIN_BC_BUTTONS_MAX) return;
+  bc.buttons.push({ type: 'url', text: '', url: '' });
+  adminBroadcastRenderButtons();
+  adminBroadcastRender();
+}
+function adminBroadcastRemoveButton(i){
+  adminPanelState.bc.buttons.splice(i, 1);
+  adminBroadcastRenderButtons();
+  adminBroadcastRender();
+}
+function adminBroadcastSetType(i, type){
+  var b = adminPanelState.bc.buttons[i];
+  if (!b || b.type === type) return;
+  b.type = type;
+  adminBroadcastRenderButtons();
+  adminBroadcastRender();
+}
+// typing keeps the field (no re-render of the buttons), only the preview state changes
+function adminBroadcastSetField(i, field, value){
+  var b = adminPanelState.bc.buttons[i];
+  if (!b) return;
+  b[field] = value;
+  adminBroadcastRender();
+}
+// one request at a time; the button pressed is disabled until the answer
+function adminBroadcastCall(action, extra, btnId, onSuccess, onError){
+  var bc = adminPanelState.bc;
+  if (bc.busy) return;
+  bc.busy = true;
+  var btn = btnId ? document.getElementById(btnId) : null;
+  if (btn) btn.disabled = true;
+  adminApiPost('/api/admin/broadcast/' + action, extra || {}, function(data){
+    bc.busy = false;
+    if (btn) btn.disabled = false;
+    onSuccess(data);
+  }, function(err){
+    bc.busy = false;
+    if (btn) btn.disabled = false;
+    if (onError) onError(err || {});
+  });
+}
+var ADMIN_BC_ERRORS = {
+  no_message: 'Reply /broadcast to your message in the bot first',
+  running: 'Pause the broadcast first',
+  active: 'A broadcast is already running',
+  preview_needed: 'Send a preview first',
+  expired: 'Took too long: tap Start again',
+  no_users: 'No users to send to',
+  not_running: 'The broadcast is not running',
+  not_active: 'No broadcast to control',
+  already_running: 'It is already running',
+  invalid_buttons: 'At most 3 buttons',
+  invalid_button_text: 'Button text: 1 to 40 characters',
+  invalid_button_url: 'Links must start with https://'
+};
+function adminBroadcastError(err, fallback){
+  if (err.error === 'telegram') return 'Telegram refused: ' + (err.description || 'unknown error');
+  return ADMIN_BC_ERRORS[err.error] || fallback;
+}
+function adminBroadcastRefresh(){
+  adminBroadcastCall('status', {}, 'ap-bc-refresh-btn', function(data){
+    adminBroadcastApply(data, adminBroadcastDirty());
+    if (adminPanelState.bc.historyFetched && document.getElementById('ap-bc-history').style.display !== 'none') adminFetchBroadcastHistory();
+  }, function(err){
+    adminToast(adminBroadcastError(err, 'Failed to load'));
+  });
+}
+function adminBroadcastPreview(){
+  var bc = adminPanelState.bc;
+  var buttons = adminBroadcastCleanButtons(bc.buttons);
+  for (var i = 0; i < buttons.length; i++){
+    var len = Array.from(buttons[i].text).length;
+    if (!len || len > ADMIN_BC_BUTTON_TEXT_MAX){ adminToast('Button ' + (i + 1) + ': text must be 1 to 40 characters'); return; }
+    if (buttons[i].type === 'url' && !/^https:\/\/\S+$/i.test(buttons[i].url)){ adminToast('Button ' + (i + 1) + ': the link must start with https://'); return; }
+  }
+  adminBroadcastCall('preview', { buttons: buttons, silent: !!bc.silent }, 'ap-bc-preview-btn', function(data){
+    adminBroadcastApply(data, false);
+    adminToast('Preview sent to the bot');
+  }, function(err){
+    if (err.state) adminBroadcastApply(err.state, true);
+    adminToast(adminBroadcastError(err, 'Failed to send the preview'));
+  });
+}
+function adminBroadcastStart(){
+  var data = adminPanelState.bc.data;
+  if (!data || !data.draft || !data.draft.previewed || adminBroadcastDirty() || data.run){ adminToast('Send a preview first'); return; }
+  adminBroadcastCall('prepare', {}, 'ap-bc-start-btn', function(info){
+    var minutes = Math.max(1, Math.ceil(info.audience / 5 / 60));
+    var text = 'Send this message to ' + Number(info.audience).toLocaleString('en-US') + ' users?\n\nIt takes about ' +
+      (minutes < 60 ? minutes + ' min' : Math.floor(minutes / 60) + 'h ' + (minutes % 60) + 'm') + '. You can close the app meanwhile.';
+    if (info.last_started_at && Date.now() - info.last_started_at < 24 * 60 * 60 * 1000){
+      var hours = Math.max(1, Math.round((Date.now() - info.last_started_at) / 3600000));
+      text += '\n\n⚠️ The last broadcast started ' + hours + 'h ago. Sending often makes users report the bot as spam.';
+    }
+    if (!window.confirm(text)) return;
+    adminBroadcastCall('start', {}, 'ap-bc-start-btn', function(state){
+      adminBroadcastApply(state, false);
+      adminToast('Broadcast started');
+    }, function(err){
+      adminToast(adminBroadcastError(err, 'Failed to start'));
+    });
+  }, function(err){
+    adminToast(adminBroadcastError(err, 'Failed to start'));
+  });
+}
+function adminBroadcastControl(action){
+  if (action === 'cancel' && !window.confirm('Cancel this broadcast?\nUsers not reached yet won’t get it, and it can’t be resumed.')) return;
+  var btnId = { pause: 'ap-bc-pause-btn', resume: 'ap-bc-resume-btn', cancel: 'ap-bc-cancel-btn' }[action];
+  adminBroadcastCall(action, {}, btnId, function(state){
+    adminBroadcastApply(state, false);
+    adminToast({ pause: 'Broadcast paused', resume: 'Broadcast resumed', cancel: 'Broadcast cancelled' }[action]);
+    if (action === 'cancel' && adminPanelState.bc.historyFetched) adminFetchBroadcastHistory();
+  }, function(err){
+    adminToast(adminBroadcastError(err, 'Failed'));
+  });
+}
+function adminToggleBroadcastHistory(){
+  var list = document.getElementById('ap-bc-history');
+  var btn = document.getElementById('ap-bc-history-btn');
+  var show = list.style.display === 'none';
+  list.style.display = show ? '' : 'none';
+  btn.textContent = show ? 'Hide History' : 'Show History';
+  if (show) adminFetchBroadcastHistory();
+}
+function adminFetchBroadcastHistory(){
+  adminApiPost('/api/admin/broadcast/history', {}, function(data){
+    adminPanelState.bc.historyFetched = true;
+    var list = document.getElementById('ap-bc-history');
+    var items = data.history || [];
+    var fmt = function(n){ return Number(n || 0).toLocaleString('en-US'); };
+    list.innerHTML = items.length ? items.map(function(h){
+      var when = new Date(h.started_at).toISOString().slice(0, 16).replace('T', ' ');
+      var result = h.result === 'done' ? '<span style="color:#7fe3a0;">Done</span>' : '<span style="color:#e2725f;">Cancelled</span>';
+      return '<div class="ap-bc-hist">' +
+        '<div class="ap-row" style="justify-content:space-between;"><span style="color:var(--ink-dim);">' + when + ' UTC</span>' + result + '</div>' +
+        '<div class="ap-bc-hist-msg">' + escapeHtmlClient((ADMIN_BC_KIND_LABELS[h.kind] || '') + (h.excerpt ? ' · ' + h.excerpt : '')) + '</div>' +
+        '<div style="color:var(--ink-dim);">Delivered ' + fmt(h.sent) + ' · Blocked ' + fmt(h.blocked) + ' · Failed ' + fmt(h.failed) + ' · Uncertain ' + fmt(h.uncertain) +
+        (h.skipped ? ' · Skipped ' + fmt(h.skipped) : '') + '</div>' +
+      '</div>';
+    }).join('') : '<div style="font-size:calc(12px * var(--s));color:var(--ink-dim);">No broadcasts yet</div>';
+  }, function(){
+    adminToast('Failed to load history');
   });
 }
