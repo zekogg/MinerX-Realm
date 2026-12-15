@@ -4751,7 +4751,7 @@ function broadcastMessageKind(msg) {
 }
 const BROADCAST_KIND_LABELS = { text: "Text", photo: "Photo", gif: "GIF", video: "Video", audio: "Audio", voice: "Voice", file: "File" };
 
-// The panel's buttons, checked: at most 3, each "Open App" or a https link, with 1-40 characters of text
+// The panel's buttons, checked: at most 3, each a https link with 1-40 characters of text
 function validateBroadcastButtons(list) {
   if (list == null) return { buttons: [] };
   if (!Array.isArray(list) || list.length > BROADCAST_BUTTONS_MAX) return { error: "invalid_buttons" };
@@ -4770,7 +4770,11 @@ function validateBroadcastButtons(list) {
     if (!parsed || parsed.protocol !== "https:" || !parsed.hostname || /\s/.test(url) || url.length > 512) {
       return { error: "invalid_button_url" };
     }
-    buttons.push({ type: "url", text, url });
+    // the app's own link, with nothing after it, becomes a button that opens the app directly (no extra step); a link
+    // with ?startapp= (a tracking or referral link) stays a link, since that button would not pass the code on
+    const isAppLink = parsed.hostname.toLowerCase() === "t.me" && !parsed.search && !parsed.hash &&
+      parsed.pathname.replace(/\/+$/, "").toLowerCase() === new URL(PLAY_GAME_URL).pathname.toLowerCase();
+    buttons.push(isAppLink ? { type: "app", text } : { type: "url", text, url });
   }
   return { buttons };
 }
