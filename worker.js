@@ -8,11 +8,11 @@ const SUPPORT_USERNAME = "MinerXRealm_SupportBot";
 
 // Start Mining config
 const MINING_CYCLE_SECONDS = 60 * 60;
-const MINING_REWARD_COINS = 70;
+const MINING_REWARD_COINS = 50;
 const MINING_DAILY_LIMIT = 5;
 
 // Daily Streak config
-const STREAK_REWARDS = [25, 50, 75, 100, 125, 150, 500];
+const STREAK_REWARDS = [25, 50, 75, 100, 125, 150, 250];
 
 // Spin config
 const SPIN_SEGMENTS = [
@@ -223,12 +223,12 @@ export default {
       ctx.waitUntil(handleLeaderboardPayout(env));
     }
   },
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    return routeRequest(request, env, url);
+    return routeRequest(request, env, url, ctx);
   }
 };
-async function routeRequest(request, env, url) {
+async function routeRequest(request, env, url, ctx) {
 
     // Routes
     if (url.pathname === "/telegram-webhook") {
@@ -292,7 +292,7 @@ async function routeRequest(request, env, url) {
       return handleDepositStatus(request, env);
     }
     if (url.pathname === "/api/withdraw/request" && request.method === "POST") {
-      return handleWithdrawRequest(request, env);
+      return handleWithdrawRequest(request, env, ctx);
     }
     if (url.pathname === "/api/wallet/history" && request.method === "POST") {
       return handleWalletHistory(request, env);
@@ -380,6 +380,9 @@ async function routeRequest(request, env, url) {
     }
     if (url.pathname === "/api/admin/promo/delete" && request.method === "POST") {
       return handleAdminPromoDelete(request, env);
+    }
+    if (url.pathname === "/api/admin/withdraw/resend_stuck" && request.method === "POST") {
+      return handleAdminWithdrawResendStuck(request, env);
     }
     if (url.pathname === "/api/admin/tracking/create" && request.method === "POST") {
       return handleAdminTrackingCreate(request, env);
@@ -1557,7 +1560,16 @@ export class DepositChecker {
 }
 
 // /api/withdraw/request
-async function handleWithdrawRequest(request, env) {
+// The request is saved (and the balance charged) before its messages go out. If the app is closed in between,
+// Cloudflare would stop the Worker there and the admin would never get the request; waitUntil, set before anything
+// runs, keeps it going (up to 30 s after the app has gone). A request stuck anyway is sent again from the admin
+// panel (Resend Stuck Withdrawals)
+async function handleWithdrawRequest(request, env, ctx) {
+  const work = handleWithdrawRequestWork(request, env);
+  if (ctx) ctx.waitUntil(work.catch(() => {}));
+  return work;
+}
+async function handleWithdrawRequestWork(request, env) {
   let body;
   try {
     body = await request.json();
@@ -2298,6 +2310,47 @@ async function handleAdminTasksPin(request, env) {
   ).bind(pin ? Date.now() : null, id).run();
   if (!result.meta || result.meta.changes === 0) return jsonResponse({ error: "task_not_found" }, 404);
   return jsonResponse({ ok: true, pinned: pin });
+}
+
+// /api/admin/withdraw/resend_stuck — pending requests whose admin copy and channel post were never sent (no message
+// number saved on either) and are older than WITHDRAW_STUCK_AFTER_MS, so one still being sent is not taken: each
+// gets the admin's copy now, with its buttons, as a new request would. At most WITHDRAW_RESEND_LIMIT per press
+const WITHDRAW_STUCK_AFTER_MS = 2 * 60 * 1000;
+const WITHDRAW_RESEND_LIMIT = 10;
+async function handleAdminWithdrawResendStuck(request, env) {
+  let body;
+  try {
+    body = await request.json();
+  } catch (e) {
+    return jsonResponse({ error: "invalid_body" }, 400);
+  }
+  const auth = await authenticateAdmin(request, env, body);
+  if (!auth.ok) return auth.response;
+  const rows = (await env.DB.prepare(
+    `SELECT id, telegram_id, raw_username, first_name, net_gram, address, channel_message_id, auto_send
+     FROM withdrawals
+     WHERE status = 'pending' AND admin_message_id IS NULL AND channel_message_id IS NULL AND created_at < ?
+     ORDER BY id ASC LIMIT ?`
+  ).bind(Date.now() - WITHDRAW_STUCK_AFTER_MS, WITHDRAW_RESEND_LIMIT).all()).results || [];
+  let sent = 0;
+  for (const row of rows) {
+    const result = await withdrawTelegramCall(env, "sendMessage", {
+      chat_id: ADMIN_TELEGRAM_ID,
+      text: buildAdminWithdrawText("pending", row.id, { ...withdrawRowArgs(row), info: await withdrawAdminInfo(env, row.telegram_id) }),
+      parse_mode: "HTML",
+      reply_markup: withdrawAdminKeyboard(row)
+    });
+    if (result.state !== "ok") {
+      console.error("stuck withdraw not resent:", row.id, result.state, JSON.stringify(result.data || result.error || null));
+      continue;
+    }
+    sent++;
+    // saved only while it has no copy yet, so the same request is never taken by a second press
+    await env.DB.prepare("UPDATE withdrawals SET admin_message_id = ? WHERE id = ? AND admin_message_id IS NULL")
+      .bind(result.result.message_id, row.id).run()
+      .catch((e) => console.error("resent withdraw copy number not saved:", row.id, e?.message || e));
+  }
+  return jsonResponse({ ok: true, found: rows.length, sent });
 }
 
 // Tracking links: t.me/<bot>/app?startapp=trk_<code>. A new account opened from one keeps the code (tracking_code,
