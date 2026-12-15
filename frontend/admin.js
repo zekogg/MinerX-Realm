@@ -343,6 +343,7 @@ function adminSaveTask(){
     adminToast('Fill title, link and a valid reward');
     return;
   }
+  var isEditingTask = adminPanelState.editingTaskId != null;
   adminApiPost('/api/admin/tasks/save', {
     id: adminPanelState.editingTaskId,
     section: section,
@@ -354,6 +355,8 @@ function adminSaveTask(){
     max_claims: maxClaims,
     icon_url: adminPanelState.taskIconDataUrl
   }, function(){
+    // read before the request was sent, so opening another task meanwhile cannot change the message
+    adminToast(isEditingTask ? 'Task updated' : 'Task created');
     closeModal('modal-admin-task');
     adminPanelState.tasksFetched.special = false;
     adminPanelState.tasksFetched.partner = false;
