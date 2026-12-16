@@ -6028,12 +6028,24 @@ var MAINTENANCE_ADMIN_ID = 1018495986;
 var SPLASH_MAX_WAIT_MS = 8000;
 var SPLASH_FINISH_MS = 300;
 var splashHidden = false;
+// runs the callbacks once the splash has faded out completely (at once if it already has)
+var splashGone = false;
+var splashGoneCallbacks = [];
+function onSplashGone(cb){
+  if (splashGone) cb(); else splashGoneCallbacks.push(cb);
+}
+function markSplashGone(){
+  splashGone = true;
+  var list = splashGoneCallbacks;
+  splashGoneCallbacks = [];
+  list.forEach(function(cb){ try{ cb(); }catch(e){} });
+}
 function hideSplashScreen(){
   if (splashHidden) return;
   if (!i18n.ready){ i18nOnReady(hideSplashScreen); return; }
   splashHidden = true;
   var screen = document.getElementById('loading-screen');
-  if (!screen) return;
+  if (!screen){ markSplashGone(); return; }
   var fill = document.getElementById('loading-screen-fill');
   if (fill){
     fill.style.width = getComputedStyle(fill).width;
@@ -6043,7 +6055,7 @@ function hideSplashScreen(){
   }
   setTimeout(function(){
     screen.classList.add('is-hidden');
-    setTimeout(function(){ screen.style.display = 'none'; }, 400);
+    setTimeout(function(){ screen.style.display = 'none'; markSplashGone(); }, 400);
   }, fill ? SPLASH_FINISH_MS + 60 : 0);
 }
 (function(){
@@ -6306,11 +6318,39 @@ function fetchUserData(){
       min_claim: data.user.friends_min_claim
     });
     hideSplashScreen();
+    onSplashGone(scheduleWriteAccessRequest);
   })
   .catch(function(err){
     console.error('fetchUserData failed:', err);
     hideSplashScreen();
   });
+}
+
+// Allow messages: someone who opened the app from a link (a referral or tracking link) and never pressed Start can't
+// get the bot's messages (broadcasts, the welcome). Telegram's own window asks for it 3 s after the app has loaded,
+// at most once a UTC day, and only while it isn't allowed: Telegram says when it is (allows_write_to_pm), and then it
+// is never asked again. On Allow the bot sends the welcome (the webhook's write_access_allowed)
+var WRITE_ACCESS_DELAY_MS = 3000;
+var WRITE_ACCESS_ASKED_KEY = 'mx_write_access_asked';
+var writeAccessScheduled = false;
+function writeAccessNeeded(){
+  var tg = window.Telegram && window.Telegram.WebApp;
+  if (!tg || typeof tg.requestWriteAccess !== 'function' || typeof tg.isVersionAtLeast !== 'function' || !tg.isVersionAtLeast('6.9')) return false;
+  var user = tg.initDataUnsafe && tg.initDataUnsafe.user;
+  return !!user && !user.allows_write_to_pm;
+}
+function writeAccessAskedToday(){
+  try{ return localStorage.getItem(WRITE_ACCESS_ASKED_KEY) === new Date(serverNow()).toISOString().slice(0, 10); }catch(e){ return false; }
+}
+function scheduleWriteAccessRequest(){
+  if (writeAccessScheduled || !writeAccessNeeded() || writeAccessAskedToday()) return;
+  writeAccessScheduled = true;
+  setTimeout(function(){
+    // the day is saved only when the window is shown, so closing the app within the 3 s doesn't use up the day
+    if (writeAccessAskedToday()) return;
+    try{ localStorage.setItem(WRITE_ACCESS_ASKED_KEY, new Date(serverNow()).toISOString().slice(0, 10)); }catch(e){}
+    try{ window.Telegram.WebApp.requestWriteAccess(function(){}); }catch(e){}
+  }, WRITE_ACCESS_DELAY_MS);
 }
 
 // Start Mining
