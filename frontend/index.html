@@ -1969,10 +1969,13 @@ img[alt="Penguin"].mystery-box__pick-art{ transform:scale(1.45); }
 #page-promo{
   /* the page's secondary text in lavender instead of the app's dim beige */
   --ink-dim:#cdbdfb; --ink-faint:#b3a3e8;
-  /* the app's background stays, dimmed behind the form (it stays in place while the page scrolls, and fades in from
-     the top so there is no edge under the top bar) */
-  background:linear-gradient(180deg, rgba(10,7,20,0), rgba(10,7,20,.6) calc(48px * var(--s)));
+  /* the cards, tabs and format tiles are solid here (the app's are see-through) */
+  --stone:#1d1631; --stone-2:#241b3d;
+  /* the app's background stays, dimmed well behind the form (it stays in place while the page scrolls, and fades in
+     from the top so there is no edge under the top bar) */
+  background:linear-gradient(180deg, rgba(10,7,20,.35), rgba(10,7,20,.85) calc(56px * var(--s)));
 }
+#page-promo .task-tab, #page-promo .pm-card, #page-promo .pm-type, #page-promo .pm-back{ backdrop-filter:none; -webkit-backdrop-filter:none; }
 .pm-head{ display:flex; align-items:center; justify-content:space-between; gap:calc(10px * var(--s)); margin-top:calc(10px * var(--s)); }
 .pm-back{
   background:var(--stone); border:1px solid var(--stone-border); color:var(--ink);
