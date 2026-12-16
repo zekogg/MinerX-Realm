@@ -3586,6 +3586,14 @@ async function handleTelegram(request, env) {
     try {
       await sendWelcomeMessage(env, message.chat.id, message.from);
     } catch (e) {   }
+  } else if (message && message.write_access_allowed && message.write_access_allowed.from_request === true &&
+             message.chat && message.chat.type === "private") {
+    // the user tapped Allow in the app's "allow messages" window (requestWriteAccess): they opened the app from a link
+    // and never pressed Start, so the welcome never reached them. Only this window counts (from_request), not the
+    // permission given when the app opens from a link: that user already gets the welcome when the account is made
+    try {
+      await sendWelcomeMessage(env, message.chat.id, message.from);
+    } catch (e) {   }
   } else if (message && typeof message.text === "string" && /^\/broadcast(@\w+)?$/i.test(message.text.trim()) &&
              message.chat && message.chat.id === ADMIN_TELEGRAM_ID && message.from && message.from.id === ADMIN_TELEGRAM_ID) {
     // the admin's /broadcast, a reply to the message to send to every user (anyone else's /broadcast is ignored)
