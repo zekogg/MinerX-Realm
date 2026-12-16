@@ -5087,7 +5087,7 @@ export class BroadcastSender {
     const n = (x) => x.toLocaleString("en-US");
     const attempted = entry.sent + entry.blocked + entry.failed + entry.uncertain;
     await this.notify(
-      (result === "done" ? `📢 Broadcast #${entry.seq} finished ✅` : `🛑 Broadcast #${entry.seq} cancelled`) + "\n\n" +
+      (result === "done" ? `📢 #${entry.seq} Broadcast finished ✅` : `🛑 #${entry.seq} Broadcast cancelled`) + "\n\n" +
       (entry.excerpt ? `💬 Message: ${entry.excerpt}\n` : "") +
       `📨 Delivered: ${n(entry.sent)}\n` +
       `🚫 Blocked / unreachable: ${n(entry.blocked)}\n` +
@@ -5223,7 +5223,7 @@ export class BroadcastSender {
       await this.save();
       await this.state.storage.setAlarm(run.nextRunAt);
       if (stop.wait >= BROADCAST_429_NOTIFY_MS) {
-        await this.notify(`⏳ Broadcast${run.seq ? ` #${run.seq}` : ""}: Telegram asked the bot to wait ${broadcastDuration(stop.wait)}. It goes on by itself after it.`);
+        await this.notify(`⏳ ${run.seq ? `#${run.seq} ` : ""}Broadcast: Telegram asked the bot to wait ${broadcastDuration(stop.wait)}. It goes on by itself after it.`);
       }
       return;
     }
@@ -5245,7 +5245,7 @@ export class BroadcastSender {
     run.inGroup = 0;
     await this.save();
     await this.state.storage.deleteAlarm();
-    await this.notify(`⏸ Broadcast${run.seq ? ` #${run.seq}` : ""} paused: ${reason}\n\nOpen the Admin Panel → 📢 Broadcast to resume or cancel it.`);
+    await this.notify(`⏸ ${run.seq ? `#${run.seq} ` : ""}Broadcast paused: ${reason}\n\nOpen the Admin Panel → 📢 Broadcast to resume or cancel it.`);
   }
 }
 

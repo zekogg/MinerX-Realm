@@ -767,7 +767,7 @@ function adminBroadcastRender(){
     var statusText = { running: 'Running', paused: 'Paused', stalled: 'Stalled' }[run.status] || run.status;
     var statusColor = run.status === 'running' ? '#7fe3a0' : (run.status === 'stalled' ? '#e2725f' : '#f0b45a');
     if (run.status === 'running' && run.waiting_until) statusText = 'Waiting (Telegram limit)';
-    if (run.seq) statusText = '#' + run.seq + ' \u00b7 ' + statusText;
+    if (run.seq) statusText = '#' + run.seq + ' Broadcast \u00b7 ' + statusText;
     var pct = run.audience ? Math.min(100, Math.floor(run.processed * 100 / run.audience)) : 0;
     html += adminBroadcastRow('Status', statusText, statusColor);
     if (run.pause_reason && run.status === 'paused') html += '<div class="ap-bc-note" style="color:#f0b45a;">' + escapeHtmlClient(run.pause_reason) + '</div>';
@@ -953,7 +953,7 @@ function adminFetchBroadcastHistory(){
       var took = adminBroadcastDuration(h.active_ms != null ? h.active_ms : (h.finished_at - h.started_at));
       var result = h.result === 'done' ? '<span style="color:#7fe3a0;">Done</span>' : '<span style="color:#e2725f;">Cancelled</span>';
       return '<div class="ap-bc-hist">' +
-        '<div class="ap-row" style="justify-content:space-between;"><span style="color:var(--ink-dim);">' + (h.seq ? '#' + Number(h.seq) + ' \u00b7 ' : '') + when + ' UTC \u00b7 ' + took + '</span>' + result + '</div>' +
+        '<div class="ap-row" style="justify-content:space-between;"><span style="color:var(--ink-dim);">' + (h.seq ? '#' + Number(h.seq) + ' Broadcast \u00b7 ' : '') + when + ' UTC \u00b7 ' + took + '</span>' + result + '</div>' +
         '<div class="ap-bc-hist-msg">' + escapeHtmlClient((ADMIN_BC_KIND_LABELS[h.kind] || '') + (h.excerpt ? ' · ' + h.excerpt : '')) + '</div>' +
         '<div style="color:var(--ink-dim);">Delivered ' + fmt(h.sent) + ' · Blocked ' + fmt(h.blocked) + ' · Failed ' + fmt(h.failed) + ' · Uncertain ' + fmt(h.uncertain) +
         (h.skipped ? ' · Skipped ' + fmt(h.skipped) : '') + '</div>' +
