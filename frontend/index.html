@@ -1979,8 +1979,8 @@ img[alt="Penguin"].mystery-box__pick-art{ transform:scale(1.45); }
 .add-task-card__link{ width:calc(20px * var(--s)); height:calc(20px * var(--s)); flex-shrink:0; }
 /* Promotion: the Advertise card in Special opens this page (Add / My Orders), shown like the other pages */
 #page-promo{
-  /* the page's secondary text in lavender instead of the app's dim beige */
-  --ink-dim:#cdbdfb; --ink-faint:#b3a3e8;
+  /* the page's secondary text in a neutral silver gray instead of the app's dim beige */
+  --ink-dim:#c9c6d4; --ink-faint:#9a96a8;
   /* the cards, tabs and format tiles are solid here (the app's are see-through) */
   --stone:#1d1631; --stone-2:#241b3d;
   /* a solid background behind the form: nothing of the app's picture shows through (it stays in place while the page
@@ -2112,7 +2112,7 @@ body:has(#page-promo.is-active) .fireflies{ display:none; }
 }
 .pm-channel__icon svg{ width:calc(21px * var(--s)); height:calc(21px * var(--s)); }
 .pm-channel__body{ flex:1; min-width:0; }
-.pm-channel__kind{ font-size:calc(10.5px * var(--s)); color:var(--ink-dim); }
+.pm-channel__kind{ font-size:calc(14.4px * var(--s)); color:var(--ink-dim); }
 .pm-channel__name{
   display:inline-flex; align-items:center; gap:calc(2px * var(--s)); padding:0; margin-top:calc(1px * var(--s));
   background:none; border:none; cursor:pointer; font:inherit; font-weight:800; font-size:calc(14px * var(--s)); color:var(--ink); text-align:left;
@@ -5117,6 +5117,19 @@ body.reduce-motion .firefly{
         </div>
 
         <div id="promo-form-task">
+        <div class="pm-label">Where it shows</div>
+        <div class="pm-card pm-channel">
+          <div class="pm-channel__badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>Special tasks</div>
+          <div class="pm-channel__text">Your task will show in Tasks → Special for every player.</div>
+          <div class="pm-channel__row">
+            <span class="pm-channel__icon checkin-icon checkin-icon--link"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12l3 5-9 13L3 8z"/><path d="M3 8h18M9 3l3 5 3-5M12 8l-3 13M12 8l3 13"/></svg></span>
+            <div class="pm-channel__body">
+              <div class="pm-channel__kind">Tasks section</div>
+              <div class="pm-channel__name" style="cursor:default;">Special</div>
+            </div>
+          </div>
+        </div>
+
         <div class="pm-label">Task details</div>
         <div class="pm-card">
           <div class="pm-field">
