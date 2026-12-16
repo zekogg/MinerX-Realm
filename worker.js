@@ -3968,9 +3968,11 @@ async function approveWithdrawalWithTx(env, withdrawalId, txHash, { fromStatus, 
     args.channelPostId = postId || null;
     // the admin's copy: the message replied to, or the one the Accept button is on
     const adminMessageId = adminMessage ? adminMessage.message_id : w.admin_message_id;
+    // the account's lines (withdrawAdminInfo) stay on the approved copy too, read now; null (not shown) if they fail
+    const info = adminMessageId ? await withdrawAdminInfo(env, w.telegram_id) : null;
     const jobs = adminMessageId ? [
       editMessage(env, ADMIN_TELEGRAM_ID, adminMessageId, {
-        text: buildAdminWithdrawText("approved", withdrawalId, { ...args, walletNano }),
+        text: buildAdminWithdrawText("approved", withdrawalId, { ...args, walletNano, info }),
         parse_mode: "HTML",
         link_preview_options: noPreview
       })
