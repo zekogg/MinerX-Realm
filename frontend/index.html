@@ -11241,10 +11241,9 @@ var PROMO_STATE_LABEL = {
 };
 var promoSubmitBusy = false;
 var promoOrdersRequest = 0;
-// My Orders is loaded once and shown again as it was for 10 minutes (a status changes only when the admin acts, and
-// the bot tells the user); a new order, or one that may have gone in, loads it again at once
-var PROMO_ORDERS_TTL_MS = 10 * 60 * 1000;
-var promoOrdersLoadedAt = 0;
+// My Orders is kept in the local cache like Friends and Profile (10 minutes, also after the app is reopened: a status
+// changes only when the admin acts, and the bot tells the user); a new order, or one that may have gone in, loads it again at once
+var PROMO_ORDERS_CACHE = 'promo_orders';
 var promoType = 'task';
 // the post's image after it was made smaller here: { blob, url } (an object URL for the previews)
 var promoPostImage = null;
@@ -11638,12 +11637,12 @@ function promoSendOrder(initData, order, image){
       document.getElementById('promo-executions').value = '100';
     }
     showAppToast({ title: 'Order Sent', icon: PRIZE_ICON_URLS.coins, amount: 'Under review' });
-    promoOrdersLoadedAt = 0;
+    localCacheClear(PROMO_ORDERS_CACHE);
     promoSwitchTab('orders');
   })
   .catch(function(err){
     console.error('promo order failed:', err);
-    promoOrdersLoadedAt = 0;
+    localCacheClear(PROMO_ORDERS_CACHE);
     showBuyErrorToast('Check your connection, then look in My Orders', { title: 'Not Sent' });
   })
   .finally(function(){
@@ -11658,7 +11657,8 @@ function promoLoadOrders(){
     box.innerHTML = '<div class="pm-empty">Open the app from Telegram to see your orders.</div>';
     return;
   }
-  if (promoOrdersLoadedAt && Date.now() - promoOrdersLoadedAt < PROMO_ORDERS_TTL_MS) return;
+  var cached = localCacheGet(PROMO_ORDERS_CACHE);
+  if (cached){ promoRenderOrders(box, cached); return; }
   if (!box.querySelector('.pm-order')) box.innerHTML = '<div class="pm-empty">Loading…</div>';
   var request = ++promoOrdersRequest;
   fetch('/api/promo/orders', {
@@ -11670,17 +11670,20 @@ function promoLoadOrders(){
   .then(function(data){
     if (request !== promoOrdersRequest) return;
     if (data.error) throw new Error(data.error);
-    promoOrdersLoadedAt = Date.now();
     var orders = data.orders || [];
-    box.innerHTML = orders.length
-      ? orders.map(promoOrderCard).join('')
-      : '<div class="pm-empty">No orders yet.<br>Your orders will show here.</div>';
+    localCacheSet(PROMO_ORDERS_CACHE, orders);
+    promoRenderOrders(box, orders);
   })
   .catch(function(err){
     if (request !== promoOrdersRequest) return;
     console.error('promo orders failed:', err);
     if (!box.querySelector('.pm-order')) box.innerHTML = '<div class="pm-empty">Could not load your orders. Try again.</div>';
   });
+}
+function promoRenderOrders(box, orders){
+  box.innerHTML = orders.length
+    ? orders.map(promoOrderCard).join('')
+    : '<div class="pm-empty">No orders yet.<br>Your orders will show here.</div>';
 }
 function promoOrderCard(o){
   if (o.type === 'post') return promoPostOrderCard(o);
