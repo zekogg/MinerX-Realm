@@ -1971,17 +1971,22 @@ img[alt="Penguin"].mystery-box__pick-art{ transform:scale(1.45); }
   --ink-dim:#cdbdfb; --ink-faint:#b3a3e8;
   /* the cards, tabs and format tiles are solid here (the app's are see-through) */
   --stone:#1d1631; --stone-2:#241b3d;
-  /* the app's background stays, dimmed well behind the form (it stays in place while the page scrolls, and fades in
-     from the top so there is no edge under the top bar) */
-  background:linear-gradient(180deg, rgba(10,7,20,.35), rgba(10,7,20,.85) calc(56px * var(--s)));
+  /* a solid background behind the form: nothing of the app's picture shows through (it stays in place while the page
+     scrolls, and fades in under the top bar so there is no edge) */
+  background:linear-gradient(180deg, rgba(16,12,26,.55), var(--bg) calc(56px * var(--s)));
 }
+/* the fireflies drift over every page: hidden on this one */
+body:has(#page-promo.is-active) .fireflies{ display:none; }
 #page-promo .task-tab, #page-promo .pm-card, #page-promo .pm-type, #page-promo .pm-back{ backdrop-filter:none; -webkit-backdrop-filter:none; }
 .pm-head{ display:flex; align-items:center; justify-content:space-between; gap:calc(10px * var(--s)); margin-top:calc(10px * var(--s)); }
 .pm-back{
-  background:var(--stone); border:1px solid var(--stone-border); color:var(--ink);
-  font:inherit; font-weight:700; font-size:calc(11px * var(--s)); border-radius:999px; padding:calc(7px * var(--s)) calc(13px * var(--s)); cursor:pointer;
+  display:inline-flex; align-items:center; gap:calc(5px * var(--s));
+  background:var(--stone); border:1px solid rgba(240,216,120,.45); color:var(--ink);
+  font:inherit; font-weight:800; font-size:calc(12px * var(--s)); border-radius:999px;
+  padding:calc(7px * var(--s)) calc(14px * var(--s)) calc(7px * var(--s)) calc(9px * var(--s)); cursor:pointer;
 }
-.pm-head__spacer{ width:calc(64px * var(--s)); }
+.pm-back svg{ width:calc(20px * var(--s)); height:calc(20px * var(--s)); flex-shrink:0; }
+.pm-head__spacer{ width:calc(78px * var(--s)); }
 .pm-title{
   font-family:var(--font-display); font-weight:800; font-size:calc(18px * var(--s));
   background:linear-gradient(90deg, #a9701f, #ffe9b8 45%, #f0d878 55%, #a9701f);
@@ -2013,7 +2018,7 @@ img[alt="Penguin"].mystery-box__pick-art{ transform:scale(1.45); }
 }
 .pm-type.is-active{
   border-color:rgba(240,216,120,.6);
-  background:linear-gradient(160deg, rgba(240,216,120,.14), rgba(139,92,246,.12));
+  background:linear-gradient(160deg, rgba(240,216,120,.14), rgba(139,92,246,.12)), var(--stone);
 }
 .pm-type.is-soon{ cursor:default; }
 .pm-type.is-soon > :not(.pm-type__soon){ opacity:.45; }
@@ -4985,7 +4990,7 @@ body.reduce-motion .firefly{
          like the others, between the top bar and the bottom bar; Tasks stays lit in the bottom bar -->
     <section class="page" id="page-promo" data-no-i18n>
       <div class="pm-head">
-        <button class="pm-back" onclick="closePromoPage()">← Back</button>
+        <button class="pm-back" onclick="closePromoPage()"><svg viewBox="0 0 24 24" fill="none" stroke="#f0d878" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>Back</button>
         <div class="pm-title">Promotion</div>
         <span class="pm-head__spacer"></span>
       </div>
