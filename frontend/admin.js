@@ -664,7 +664,34 @@ function adminAmbassadorRevoke(){
 // Admin: Broadcast. The message is made in the bot (reply /broadcast to it); its own screen (Admin Panel → Open
 // Broadcast) has the buttons, Send Preview, Start and the controls. The state is loaded once when the screen opens;
 // after that only Refresh (or an action) loads it, nothing reloads by itself
-adminPanelState.bc = { data: null, buttons: [], silent: false, historyFetched: false, busy: false };
+adminPanelState.bc = { data: null, buttons: [], silent: false, historyFetched: false, busy: false, receivedAt: 0, timer: null };
+// "1h 12m" / "35m", like the report in the bot
+function adminBroadcastDuration(ms){
+  var minutes = Math.max(0, Math.round(ms / 60000));
+  return minutes < 60 ? minutes + 'm' : Math.floor(minutes / 60) + 'h ' + (minutes % 60) + 'm';
+}
+// Running for: the sending time the server gave (pauses left out), counted on here every second while it is sending;
+// only this text changes, nothing is asked from the server
+function adminBroadcastRunningFor(){
+  var bc = adminPanelState.bc;
+  var run = bc.data && bc.data.run;
+  if (!run) return '';
+  var ms = (run.active_ms || 0) + ((run.status === 'running' || run.status === 'stalled') ? Math.max(0, Date.now() - bc.receivedAt) : 0);
+  var total = Math.floor(ms / 1000);
+  return Math.floor(total / 3600) + 'h ' + Math.floor(total % 3600 / 60) + 'm ' + (total % 60) + 's';
+}
+function adminBroadcastTimer(){
+  var bc = adminPanelState.bc;
+  if (bc.timer){ clearInterval(bc.timer); bc.timer = null; }
+  var run = bc.data && bc.data.run;
+  if (!run || (run.status !== 'running' && run.status !== 'stalled')) return;
+  bc.timer = setInterval(function(){
+    var el = document.getElementById('ap-bc-running-for');
+    var screen = document.getElementById('modal-admin-broadcast');
+    if (!el || !screen || !screen.classList.contains('is-open')){ clearInterval(bc.timer); bc.timer = null; return; }
+    el.textContent = adminBroadcastRunningFor();
+  }, 1000);
+}
 var ADMIN_BC_KIND_LABELS = { text: 'Text', photo: 'Photo', gif: 'GIF', video: 'Video', audio: 'Audio', voice: 'Voice', file: 'File' };
 var ADMIN_BC_BUTTONS_MAX = 3;
 var ADMIN_BC_BUTTON_TEXT_MAX = 40;
@@ -691,6 +718,7 @@ function adminBroadcastDirty(){
 function adminBroadcastApply(data, keepEdits){
   var bc = adminPanelState.bc;
   bc.data = data;
+  bc.receivedAt = Date.now();
   if (!keepEdits){
     var draft = data.draft;
     bc.buttons = draft ? adminBroadcastCleanButtons(draft.buttons) : [];
@@ -739,6 +767,7 @@ function adminBroadcastRender(){
     var statusText = { running: 'Running', paused: 'Paused', stalled: 'Stalled' }[run.status] || run.status;
     var statusColor = run.status === 'running' ? '#7fe3a0' : (run.status === 'stalled' ? '#e2725f' : '#f0b45a');
     if (run.status === 'running' && run.waiting_until) statusText = 'Waiting (Telegram limit)';
+    if (run.seq) statusText = '#' + run.seq + ' Broadcast \u00b7 ' + statusText;
     var pct = run.audience ? Math.min(100, Math.floor(run.processed * 100 / run.audience)) : 0;
     html += adminBroadcastRow('Status', statusText, statusColor);
     if (run.pause_reason && run.status === 'paused') html += '<div class="ap-bc-note" style="color:#f0b45a;">' + escapeHtmlClient(run.pause_reason) + '</div>';
@@ -749,11 +778,13 @@ function adminBroadcastRender(){
     html += adminBroadcastRow('Uncertain', fmt(run.uncertain));
     if (run.skipped) html += adminBroadcastRow('Skipped by a restart', 'up to ' + fmt(run.skipped));
     html += adminBroadcastRow('Speed', run.rate + ' msg/s');
+    html += '<div class="ap-info-row"><span>Running for</span><span id="ap-bc-running-for">' + adminBroadcastRunningFor() + '</span></div>';
     html += adminBroadcastRow('Last activity', adminBroadcastAgo(data.now - run.last_activity_at));
     if (run.status === 'running') html += '<div class="ap-bc-note" style="color:#f0b45a;">⚠️ Don’t merge updates while it’s sending.</div>';
     if (run.status === 'stalled') html += '<div class="ap-bc-note" style="color:#e2725f;">No activity for over 2 minutes: tap Resume to continue from where it stopped.</div>';
   }
   stateEl.innerHTML = html;
+  adminBroadcastTimer();
   // buttons and the preview: before a start, or while paused (a paused one can get a new message / buttons)
   var canCompose = !!draft && (!run || run.status === 'paused');
   compose.style.display = canCompose ? '' : 'none';
@@ -918,9 +949,11 @@ function adminFetchBroadcastHistory(){
     var fmt = function(n){ return Number(n || 0).toLocaleString('en-US'); };
     list.innerHTML = items.length ? items.map(function(h){
       var when = new Date(h.started_at).toISOString().slice(0, 16).replace('T', ' ');
+      // the sending time (pauses left out); older entries only have start and end
+      var took = adminBroadcastDuration(h.active_ms != null ? h.active_ms : (h.finished_at - h.started_at));
       var result = h.result === 'done' ? '<span style="color:#7fe3a0;">Done</span>' : '<span style="color:#e2725f;">Cancelled</span>';
       return '<div class="ap-bc-hist">' +
-        '<div class="ap-row" style="justify-content:space-between;"><span style="color:var(--ink-dim);">' + when + ' UTC</span>' + result + '</div>' +
+        '<div class="ap-row" style="justify-content:space-between;"><span style="color:var(--ink-dim);">' + (h.seq ? '#' + Number(h.seq) + ' Broadcast \u00b7 ' : '') + when + ' UTC \u00b7 ' + took + '</span>' + result + '</div>' +
         '<div class="ap-bc-hist-msg">' + escapeHtmlClient((ADMIN_BC_KIND_LABELS[h.kind] || '') + (h.excerpt ? ' · ' + h.excerpt : '')) + '</div>' +
         '<div style="color:var(--ink-dim);">Delivered ' + fmt(h.sent) + ' · Blocked ' + fmt(h.blocked) + ' · Failed ' + fmt(h.failed) + ' · Uncertain ' + fmt(h.uncertain) +
         (h.skipped ? ' · Skipped ' + fmt(h.skipped) : '') + '</div>' +

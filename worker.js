@@ -4909,6 +4909,23 @@ export class BroadcastSender {
   isStalled(run, now) {
     return run.status === "running" && now - Math.max(run.nextRunAt || 0, run.lastActivityAt || 0) > BROADCAST_STALLED_MS;
   }
+  // how long it has been sending: from Start, without the time spent paused (Telegram's waits count as sending)
+  activeMs(run, now) {
+    return Math.max(0, (run.pausedAt || now) - run.startedAt - (run.pausedMs || 0));
+  }
+  // broadcasts are numbered #1, #2...; the ones in the history from before the numbers get theirs once, oldest first
+  async ensureSeq() {
+    if (this.st.seq != null) return;
+    const history = (await this.state.storage.get("bc_hist")) || [];
+    history.forEach((e, i) => { if (e.seq == null) e.seq = history.length - i; });
+    this.st.seq = history.length;
+    await this.state.storage.put({ bc_hist: history, bc: this.st });
+  }
+  async nextSeq() {
+    await this.ensureSeq();
+    this.st.seq += 1;
+    return this.st.seq;
+  }
   view() {
     const now = Date.now();
     const { draft, run } = this.st;
@@ -4920,6 +4937,7 @@ export class BroadcastSender {
         buttons: draft.buttons || [], silent: !!draft.silent, previewed: !!draft.previewed
       } : null,
       run: run ? {
+        seq: run.seq || null,
         status: this.isStalled(run, now) ? "stalled" : run.status,
         waiting_until: run.status === "running" && run.waitingUntil > now ? run.waitingUntil : null,
         pause_reason: run.pauseReason || null,
@@ -4928,6 +4946,7 @@ export class BroadcastSender {
         sent: run.sent, blocked: run.blocked, failed: run.failed, uncertain: run.uncertain, skipped: run.skipped,
         rate: run.rate,
         started_at: run.startedAt,
+        active_ms: this.activeMs(run, now),
         last_activity_at: run.lastActivityAt
       } : null,
       last_started_at: this.st.lastStartedAt || null
@@ -4941,7 +4960,10 @@ export class BroadcastSender {
     const active = !!st.run;
     const sending = active && st.run.status === "running";
     if (action === "status") return jsonResponse(this.view());
-    if (action === "history") return jsonResponse({ ok: true, history: (await this.state.storage.get("bc_hist")) || [] });
+    if (action === "history") {
+      await this.ensureSeq();
+      return jsonResponse({ ok: true, history: (await this.state.storage.get("bc_hist")) || [] });
+    }
     if (action === "draft") {
       if (sending) return jsonResponse({ error: "running" }, 409);
       const prev = st.draft || {};
@@ -4988,9 +5010,11 @@ export class BroadcastSender {
         return jsonResponse({ error: "expired" }, 409);
       }
       if (!pending.audience) return jsonResponse({ error: "no_users" }, 409);
+      const seq = await this.nextSeq();
       const now = Date.now();
       st.run = {
-        id: now, startedAt: now, maxId: pending.maxId, audience: pending.audience, cursor: 0, inGroup: 0,
+        id: now, seq, startedAt: now, pausedMs: 0, pausedAt: null,
+        maxId: pending.maxId, audience: pending.audience, cursor: 0, inGroup: 0,
         status: "running", pauseReason: null, rate: BROADCAST_MAX_PER_SEC,
         sent: 0, blocked: 0, failed: 0, uncertain: 0, skipped: 0,
         errorsInRow: 0, count429: 0, rlUser: null, waitingUntil: 0, nextRunAt: now, lastActivityAt: now
@@ -5005,6 +5029,7 @@ export class BroadcastSender {
       if (!sending) return jsonResponse({ error: "not_running" }, 409);
       st.run.status = "paused";
       st.run.pauseReason = "Paused by you";
+      st.run.pausedAt = Date.now();
       st.run.waitingUntil = 0;
       await this.save();
       await this.state.storage.deleteAlarm();
@@ -5016,6 +5041,10 @@ export class BroadcastSender {
       if (run.status === "running" && !this.isStalled(run, Date.now())) return jsonResponse({ error: "already_running" }, 409);
       if (!st.draft || !st.draft.previewed) return jsonResponse({ error: "preview_needed" }, 409);
       const now = Date.now();
+      if (run.pausedAt) {
+        run.pausedMs = (run.pausedMs || 0) + Math.max(0, now - run.pausedAt);
+        run.pausedAt = null;
+      }
       run.status = "running";
       run.pauseReason = null;
       run.errorsInRow = 0;
@@ -5040,9 +5069,11 @@ export class BroadcastSender {
     const run = this.st.run;
     if (!run) return;
     const draft = this.st.draft || {};
+    if (run.seq == null) run.seq = await this.nextSeq(); // a run started before the numbers existed
     const now = Date.now();
     const entry = {
-      started_at: run.startedAt, finished_at: now, result, kind: draft.kind || null, excerpt: draft.excerpt || "",
+      seq: run.seq, started_at: run.startedAt, finished_at: now, active_ms: this.activeMs(run, now),
+      result, kind: draft.kind || null, excerpt: draft.excerpt || "",
       audience: run.audience, sent: run.sent, blocked: run.blocked, failed: run.failed, uncertain: run.uncertain, skipped: run.skipped
     };
     const history = (await this.state.storage.get("bc_hist")) || [];
@@ -5052,15 +5083,19 @@ export class BroadcastSender {
     this.st.pendingStart = null;
     await this.state.storage.put({ bc_hist: history.slice(0, BROADCAST_HISTORY_MAX), bc: this.st });
     await this.state.storage.deleteAlarm();
+    // Reach: delivered out of everyone it was tried on, rounded down (never shows more than it was)
+    const n = (x) => x.toLocaleString("en-US");
+    const attempted = entry.sent + entry.blocked + entry.failed + entry.uncertain;
     await this.notify(
-      (result === "done" ? "📢 Broadcast finished" : "🛑 Broadcast cancelled") + "\n\n" +
-      (entry.excerpt ? `Message: ${entry.excerpt}\n` : "") +
-      `Delivered: ${entry.sent.toLocaleString("en-US")}\n` +
-      `Blocked / unreachable: ${entry.blocked.toLocaleString("en-US")}\n` +
-      `Failed: ${entry.failed.toLocaleString("en-US")}\n` +
-      `Uncertain: ${entry.uncertain.toLocaleString("en-US")}\n` +
-      (entry.skipped ? `Skipped by a restart: up to ${entry.skipped.toLocaleString("en-US")}\n` : "") +
-      `Time: ${broadcastDuration(now - run.startedAt)}`
+      (result === "done" ? `📢 #${entry.seq} Broadcast finished ✅` : `🛑 #${entry.seq} Broadcast cancelled`) + "\n\n" +
+      (entry.excerpt ? `💬 Message: ${entry.excerpt}\n` : "") +
+      `📨 Delivered: ${n(entry.sent)}\n` +
+      `🚫 Blocked / unreachable: ${n(entry.blocked)}\n` +
+      `❌ Failed: ${n(entry.failed)}\n` +
+      `❔ Uncertain: ${n(entry.uncertain)}\n` +
+      (entry.skipped ? `⏭ Skipped by a restart: up to ${n(entry.skipped)}\n` : "") +
+      (attempted ? `📊 Reach: ${Math.floor(entry.sent * 100 / attempted)}% (${n(entry.sent)} of ${n(attempted)})\n` : "") +
+      `⏱ Time: ${broadcastDuration(entry.active_ms)}`
     );
   }
   async alarm() {
@@ -5188,7 +5223,7 @@ export class BroadcastSender {
       await this.save();
       await this.state.storage.setAlarm(run.nextRunAt);
       if (stop.wait >= BROADCAST_429_NOTIFY_MS) {
-        await this.notify(`⏳ Telegram asked the bot to wait ${broadcastDuration(stop.wait)}. The broadcast goes on by itself after it.`);
+        await this.notify(`⏳ ${run.seq ? `#${run.seq} ` : ""}Broadcast: Telegram asked the bot to wait ${broadcastDuration(stop.wait)}. It goes on by itself after it.`);
       }
       return;
     }
@@ -5205,11 +5240,12 @@ export class BroadcastSender {
   async pause(run, reason) {
     run.status = "paused";
     run.pauseReason = reason;
+    run.pausedAt = Date.now();
     run.waitingUntil = 0;
     run.inGroup = 0;
     await this.save();
     await this.state.storage.deleteAlarm();
-    await this.notify(`⏸ Broadcast paused: ${reason}\n\nOpen the Admin Panel → 📢 Broadcast to resume or cancel it.`);
+    await this.notify(`⏸ ${run.seq ? `#${run.seq} ` : ""}Broadcast paused: ${reason}\n\nOpen the Admin Panel → 📢 Broadcast to resume or cancel it.`);
   }
 }
 
