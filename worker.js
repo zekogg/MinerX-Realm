@@ -330,6 +330,12 @@ async function routeRequest(request, env, url, ctx) {
     if (url.pathname === "/api/promo/orders" && request.method === "POST") {
       return handlePromoOrders(request, env);
     }
+    if (url.pathname === "/api/promo/channel" && request.method === "GET") {
+      return handlePromoChannel(env);
+    }
+    if (url.pathname.startsWith("/api/promo/image/") && request.method === "GET") {
+      return handlePromoImage(url, env);
+    }
     if (url.pathname === "/api/gigapub/postback" && request.method === "GET") {
       return handleGigapubPostback(url, env);
     }
@@ -3184,6 +3190,17 @@ const PROMO_TASK_DESCRIPTION_MAX = 30;
 const PROMO_LINK_MAX = 256;
 const PROMO_REASON_MAX = 200;
 const PROMO_REASON_PROMPT_PATTERN = /^✍️ Reply with the reason to reject Promo Order #(\d+)/;
+// Channel post: a post in the news channel (an optional image, a title, the text, an optional link button). The
+// caption is the title, the text and "#ad" (100 + 800 + 7 characters, under Telegram's 1024 for a photo caption);
+// the lengths are counted like Telegram and the form's maxlength count them (UTF-16 units)
+const PROMO_POST_PRICE = 500000;
+const PROMO_POST_TITLE_MAX = 100;
+const PROMO_POST_TEXT_MAX = 800;
+const PROMO_BUTTON_TEXT_MAX = 20;
+const PROMO_IMAGE_MAX_BYTES = 1024 * 1024;
+// a post Telegram did not answer for (it may or may not be in the channel) can be approved again after this long
+const PROMO_PUBLISH_RETRY_MS = 2 * 60 * 1000;
+const PROMO_TELEGRAM_TIMEOUT_MS = 15000;
 
 function promoTaskPrice(executions) {
   return Math.round(executions * PROMO_TASK_PRICE_PER_100 / 100);
@@ -3210,13 +3227,24 @@ function promoCleanLink(value) {
   if (url.protocol !== "https:" || !url.hostname.includes(".") || url.username || url.password) return null;
   return link;
 }
+// several lines of plain text: control and direction characters become spaces (line breaks stay), each line's runs of
+// spaces one space, at most one empty line in a row. null when it is longer than max (UTF-16 units, as Telegram counts)
+function promoCleanText(value, max) {
+  if (typeof value !== "string") return "";
+  const text = value.replace(/\r\n?/g, "\n")
+    .replace(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u200b\u200e\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, " ")
+    .split("\n").map((line) => line.replace(/\s+/g, " ").trim()).join("\n")
+    .replace(/\n{3,}/g, "\n\n").trim();
+  return text.length > max ? null : text;
+}
 function promoNumber(x) {
   return Math.round(Number(x) || 0).toLocaleString("en-US");
 }
-// what the app shows for an order: review (pending), active (its task is open), completed, ended (the admin deleted
-// the task before it was completed) or rejected
+// what the app shows for an order: review (pending, or a post being published), rejected, and then for a task active
+// (its task is open), completed or ended (the admin deleted the task before it was completed), for a post published
 function promoOrderView(o) {
-  let state = o.status === "pending" ? "review" : o.status === "rejected" ? "rejected" : o.status === "completed" ? "completed" : "active";
+  let state = o.status === "pending" || o.status === "publishing" ? "review" : o.status === "rejected" ? "rejected"
+    : o.type === "post" ? "published" : o.status === "completed" ? "completed" : "active";
   let done = 0;
   if (state === "completed") done = o.executions || 0;
   if (state === "active") {
@@ -3234,9 +3262,135 @@ function promoOrderView(o) {
     done,
     price: o.price,
     reason: o.status === "rejected" ? (o.reason || "") : "",
+    button_text: o.button_text || null,
+    button_url: o.button_url || null,
+    post_url: o.type === "post" && o.status === "approved" && o.channel_message_id ? promoPostUrl(o.channel_message_id) : null,
+    image_url: null,
     created_at: o.created_at,
     resolved_at: o.resolved_at || null
   };
+}
+// the views with image_url: a post's small image, at a link signed with the bot token (only the order's owner and the
+// admin are given it)
+async function promoOrderViews(env, rows) {
+  return Promise.all(rows.map(async (o) => {
+    const view = promoOrderView(o);
+    if (o.image_thumb_id) view.image_url = `/api/promo/image/${await promoImageSig(env, o.image_thumb_id)}/${encodeURIComponent(o.image_thumb_id)}`;
+    return view;
+  }));
+}
+let promoImageKey = null;
+async function promoImageSig(env, fileId) {
+  if (!promoImageKey || promoImageKey.token !== env.BOT_TOKEN) {
+    promoImageKey = {
+      token: env.BOT_TOKEN,
+      key: await crypto.subtle.importKey("raw", new TextEncoder().encode(`promo-image:${env.BOT_TOKEN}`), { name: "HMAC", hash: "SHA-256" }, false, ["sign"])
+    };
+  }
+  const sig = new Uint8Array(await crypto.subtle.sign("HMAC", promoImageKey.key, new TextEncoder().encode(fileId)));
+  return Array.from(sig.slice(0, 12), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+function promoPostUrl(messageId) {
+  return `${NEWS_CHANNEL_URL}/${Number(messageId)}`;
+}
+// the post as the channel shows it: the title in bold, the text, #ad, and the button under it
+function promoPostCaption(o) {
+  return `<b>${escapeHtml(o.title)}</b>\n\n${escapeHtml(o.description || "")}\n\n#ad`;
+}
+function promoPostMarkup(o) {
+  return o.button_text && o.button_url ? { inline_keyboard: [[{ text: o.button_text, url: o.button_url }]] } : undefined;
+}
+// a Telegram call (JSON, or FormData for an upload) that ends as ok, failed (Telegram answered no, with its reason) or
+// unknown (no answer in time: it may have been done)
+async function promoTelegramCall(env, method, payload) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), PROMO_TELEGRAM_TIMEOUT_MS);
+  try {
+    const isForm = payload instanceof FormData;
+    const res = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, {
+      method: "POST",
+      headers: isForm ? undefined : { "Content-Type": "application/json" },
+      body: isForm ? payload : JSON.stringify(payload),
+      signal: controller.signal
+    });
+    let data = null;
+    try { data = await res.json(); } catch (e) { }
+    if (data && data.ok) return { state: "ok", result: data.result };
+    if (data) return { state: "failed", data };
+    return { state: "unknown" };
+  } catch (e) {
+    return { state: "unknown" };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+// the post sent to the admin exactly as the channel will show it; its photo's file_id is what gets saved (the image is
+// stored nowhere else)
+async function sendPromoPostPreview(env, post, image) {
+  const caption = promoPostCaption(post);
+  const markup = promoPostMarkup(post);
+  if (!image) {
+    return promoTelegramCall(env, "sendMessage", {
+      chat_id: ADMIN_TELEGRAM_ID, text: caption, parse_mode: "HTML", link_preview_options: { is_disabled: true }, reply_markup: markup
+    });
+  }
+  const form = new FormData();
+  form.append("chat_id", String(ADMIN_TELEGRAM_ID));
+  form.append("caption", caption);
+  form.append("parse_mode", "HTML");
+  if (markup) form.append("reply_markup", JSON.stringify(markup));
+  form.append("photo", image, image.type === "image/png" ? "post.png" : "post.jpg");
+  return promoTelegramCall(env, "sendPhoto", form);
+}
+
+// Subscribers of the news channel, shown on the Channel post form. Kept in this worker's memory until the next 00:00
+// UTC (a failed read is tried again after 10 minutes), and the browser keeps the answer as long
+let promoChannelCache = null;
+function promoNextUtcMidnight(now) {
+  const d = new Date(now);
+  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1);
+}
+async function promoFetchSubscribers(env) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5000);
+  try {
+    const res = await fetch(telegramApiUrl(env, "getChatMemberCount", { chat_id: CHECKIN_NEWS_CHANNEL }), { signal: controller.signal });
+    const data = await res.json();
+    return data && data.ok && Number.isInteger(data.result) ? data.result : null;
+  } catch (e) {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+// /api/promo/channel (GET)
+async function handlePromoChannel(env) {
+  const now = Date.now();
+  if (!promoChannelCache || promoChannelCache.expires <= now) {
+    const subscribers = await promoFetchSubscribers(env);
+    promoChannelCache = { subscribers, expires: subscribers == null ? now + 10 * 60 * 1000 : promoNextUtcMidnight(now) };
+  }
+  const maxAge = Math.max(60, Math.floor((promoChannelCache.expires - now) / 1000));
+  return new Response(JSON.stringify({ url: NEWS_CHANNEL_URL, subscribers: promoChannelCache.subscribers }), {
+    headers: { "Content-Type": "application/json", "Cache-Control": `private, max-age=${maxAge}` }
+  });
+}
+// /api/promo/image/<signature>/<file_id> (GET): a post's small image, read from Telegram (the link never shows the
+// bot token). The signature makes the link unguessable, and the browser keeps the image
+async function handlePromoImage(url, env) {
+  const match = url.pathname.match(/^\/api\/promo\/image\/([0-9a-f]{24})\/([A-Za-z0-9_-]{10,200})$/);
+  if (!match || match[1] !== await promoImageSig(env, match[2])) return new Response("Not found", { status: 404 });
+  try {
+    const file = await (await fetch(telegramApiUrl(env, "getFile", { file_id: match[2] }))).json();
+    if (!file || !file.ok || !file.result || !file.result.file_path) return new Response("Not found", { status: 404 });
+    const image = await fetch(`https://api.telegram.org/file/bot${env.BOT_TOKEN}/${file.result.file_path}`);
+    if (!image.ok) return new Response("Unavailable", { status: 502 });
+    return new Response(image.body, {
+      headers: { "Content-Type": "image/jpeg", "Cache-Control": "private, max-age=31536000, immutable" }
+    });
+  } catch (e) {
+    return new Response("Unavailable", { status: 502 });
+  }
 }
 const PROMO_ORDER_VIEW_SELECT =
   `SELECT o.*, t.id AS live_task_id, t.claims_count
@@ -3244,6 +3398,7 @@ const PROMO_ORDER_VIEW_SELECT =
 
 // the admin's bot message for an order: the task as it shows in Tasks → Special, then the order and who made it
 function buildPromoAdminText(o, name) {
+  if (o.type === "post") return buildPromoPostAdminText(o, name);
   const status = o.status === "pending" ? "🟡 Under review"
     : o.status === "rejected" ? "❌ Rejected · refunded"
     : o.status === "completed" ? "✅ Approved · completed" : "✅ Approved · live in Special";
@@ -3264,19 +3419,45 @@ function buildPromoAdminText(o, name) {
   if (o.status === "rejected" && o.reason) lines.push("", `📝 Reason: ${escapeHtml(o.reason)}`);
   return lines.join("\n");
 }
+// a channel post's order: sent as a reply to the post itself (the message just above it), so it shows the button's
+// link in full for checking, then the order and who made it
+function buildPromoPostAdminText(o, name) {
+  const status = o.status === "pending" ? "🟡 Under review"
+    : o.status === "publishing" ? "⏳ Publishing…"
+    : o.status === "rejected" ? "❌ Rejected · refunded" : "✅ Approved · published";
+  const lines = [
+    `📢 <b>Promo Order #${o.id}</b> · Channel post`,
+    status,
+    "",
+    `<b>${escapeHtml(o.title)}</b>`,
+    o.image_file_id ? "🖼 With an image" : "🖼 No image",
+    o.button_text && o.button_url
+      ? `🔘 Button: <b>${escapeHtml(o.button_text)}</b> → ${escapeHtml(o.button_url)}`
+      : "🔘 No button",
+    "",
+    `💰 Paid: ${promoNumber(o.price)} coins`,
+    `👤 <a href="tg://user?id=${Number(o.telegram_id)}">${escapeHtml(name || "User")}</a> · 🆔 <code>${Number(o.telegram_id)}</code>`
+  ];
+  if (o.status === "pending") lines.splice(3, 0, "☝️ The post above is exactly how the channel will show it.", "");
+  if (o.status === "approved" && o.channel_message_id) lines.push("", `📺 <a href="${promoPostUrl(o.channel_message_id)}">View the post</a>`);
+  if (o.status === "rejected" && o.reason) lines.push("", `📝 Reason: ${escapeHtml(o.reason)}`);
+  return lines.join("\n");
+}
 function promoAdminKeyboard(id) {
   return { inline_keyboard: [[
     { text: "✅ Approve", callback_data: `po_ap_${id}` },
     { text: "❌ Reject", callback_data: `po_rj_${id}` }
   ]] };
 }
-async function sendPromoAdminCopy(env, order, name) {
+// replyTo: the post's preview, for a channel post
+async function sendPromoAdminCopy(env, order, name, replyTo) {
   try {
     const sent = await sendMessage(env, ADMIN_TELEGRAM_ID, {
       text: buildPromoAdminText(order, name),
       parse_mode: "HTML",
       link_preview_options: { is_disabled: true },
-      reply_markup: promoAdminKeyboard(order.id)
+      reply_markup: promoAdminKeyboard(order.id),
+      reply_parameters: replyTo ? { message_id: replyTo, allow_sending_without_reply: true } : undefined
     });
     if (sent && sent.ok && sent.result) {
       await env.DB.prepare("UPDATE promo_orders SET admin_message_id = ? WHERE id = ?")
@@ -3301,9 +3482,53 @@ async function refreshPromoAdminCopy(env, order, messageId) {
   }).catch(() => null);
 }
 
-// approve: the order turns approved and its Special task is made in one batch, only while it is still pending, so it
-// is approved once however often Approve is pressed. Returns the order, or null when it was not pending
+// approve: { order } once it is done, or { error }: not_pending / order_not_found, and for a post publish_failed
+// (Telegram refused, with detail; the order is pending again) or publish_unknown (no answer from Telegram)
 async function approvePromoOrder(env, orderId, messageId) {
+  const row = await env.DB.prepare("SELECT type FROM promo_orders WHERE id = ?").bind(orderId).first();
+  if (!row) return { error: "order_not_found" };
+  if (row.type === "post") return approvePromoPost(env, orderId, messageId);
+  const order = await approvePromoTask(env, orderId, messageId);
+  return order ? { order } : { error: "not_pending" };
+}
+// a post: the order is taken (publishing) only while it is pending, so it is published once however often Approve is
+// pressed; then it is posted in the channel and saved as approved with the post's number. When Telegram refuses, the
+// order goes back to pending; when Telegram does not answer it stays publishing (the post may be in the channel), and
+// can be approved again after PROMO_PUBLISH_RETRY_MS
+async function approvePromoPost(env, orderId, messageId) {
+  const now = Date.now();
+  const claimed = await env.DB.prepare(
+    `UPDATE promo_orders SET status = 'publishing', resolved_at = ?
+     WHERE id = ? AND type = 'post' AND (status = 'pending' OR (status = 'publishing' AND resolved_at < ?))
+     RETURNING *`
+  ).bind(now, orderId, now - PROMO_PUBLISH_RETRY_MS).first();
+  if (!claimed) return { error: "not_pending" };
+  const common = { chat_id: CHECKIN_NEWS_CHANNEL, parse_mode: "HTML", reply_markup: promoPostMarkup(claimed) };
+  const sent = claimed.image_file_id
+    ? await promoTelegramCall(env, "sendPhoto", { ...common, photo: claimed.image_file_id, caption: promoPostCaption(claimed) })
+    : await promoTelegramCall(env, "sendMessage", { ...common, text: promoPostCaption(claimed), link_preview_options: { is_disabled: true } });
+  if (sent.state === "failed") {
+    await env.DB.prepare("UPDATE promo_orders SET status = 'pending', resolved_at = NULL WHERE id = ? AND status = 'publishing'")
+      .bind(orderId).run();
+    return { error: "publish_failed", detail: String(sent.data.description || "").slice(0, 200) };
+  }
+  if (sent.state !== "ok" || !sent.result || !sent.result.message_id) return { error: "publish_unknown" };
+  const order = await env.DB.prepare(
+    "UPDATE promo_orders SET status = 'approved', channel_message_id = ?, resolved_at = ? WHERE id = ? AND status = 'publishing' RETURNING *"
+  ).bind(sent.result.message_id, Date.now(), orderId).first();
+  if (!order) return { error: "not_pending" };
+  await Promise.all([
+    refreshPromoAdminCopy(env, order, messageId),
+    sendMessage(env, order.telegram_id, {
+      text: `✅ Promo Order #${order.id} approved\n\nYour post "${order.title}" is now published in MinerXRealm News:\n${promoPostUrl(order.channel_message_id)}`,
+      link_preview_options: { is_disabled: true }
+    }).catch(() => null)
+  ]);
+  return { order };
+}
+// a task: the order turns approved and its Special task is made in one batch, only while it is still pending, so it
+// is approved once however often Approve is pressed. Returns the order, or null when it was not pending
+async function approvePromoTask(env, orderId, messageId) {
   const now = Date.now();
   const [orderResult] = await env.DB.batch([
     env.DB.prepare(
@@ -3370,63 +3595,170 @@ async function completePromoTask(env, taskId) {
   }
 }
 
-// /api/promo/create
+// the refusal for a user who can't order now (a check before an image is sent anywhere, and the reason an order did
+// not go in), or null when they can
+function promoRefusal(row, price) {
+  if (!row) return jsonResponse({ error: "user_not_found" }, 404);
+  if (row.banned_at) return jsonResponse({ error: "banned" }, 403);
+  if (row.pending >= PROMO_MAX_PENDING) return jsonResponse({ error: "too_many_pending", max: PROMO_MAX_PENDING }, 409);
+  if (!(row.coins >= price)) return jsonResponse({ error: "insufficient_funds" }, 400);
+  return null;
+}
+function promoUserState(env, telegramId) {
+  return env.DB.prepare(
+    `SELECT coins, banned_at, (SELECT COUNT(*) FROM promo_orders WHERE telegram_id = ? AND status = 'pending') AS pending
+     FROM users WHERE telegram_id = ?`
+  ).bind(telegramId, telegramId).first();
+}
+// a channel post's fields, or { error }
+async function promoReadPost(body, imageFile) {
+  const title = promoCleanLine(body.title, PROMO_POST_TITLE_MAX);
+  if (!title || title.length > PROMO_POST_TITLE_MAX) return { error: "invalid_title" };
+  const text = promoCleanText(body.text, PROMO_POST_TEXT_MAX);
+  if (!text) return { error: "invalid_text" };
+  let buttonText = null;
+  let buttonUrl = null;
+  const hasButtonText = typeof body.button_text === "string" && body.button_text.trim() !== "";
+  const hasButtonUrl = typeof body.button_url === "string" && body.button_url.trim() !== "";
+  if (hasButtonText || hasButtonUrl) {
+    buttonText = promoCleanLine(body.button_text, PROMO_BUTTON_TEXT_MAX);
+    if (!buttonText || buttonText.length > PROMO_BUTTON_TEXT_MAX) return { error: "invalid_button_text" };
+    buttonUrl = promoCleanLink(body.button_url);
+    if (!buttonUrl) return { error: "invalid_button_link" };
+  }
+  // the app sends a JPEG of at most 1 MB; checked here by its size and its first bytes (JPEG or PNG)
+  let image = null;
+  if (imageFile) {
+    if (imageFile.size < 100 || imageFile.size > PROMO_IMAGE_MAX_BYTES) return { error: "invalid_image" };
+    const head = new Uint8Array(await imageFile.slice(0, 4).arrayBuffer());
+    const jpeg = head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff;
+    const png = head[0] === 0x89 && head[1] === 0x50 && head[2] === 0x4e && head[3] === 0x47;
+    if (!jpeg && !png) return { error: "invalid_image" };
+    image = new File([imageFile], png ? "post.png" : "post.jpg", { type: png ? "image/png" : "image/jpeg" });
+  }
+  return { title, text, buttonText, buttonUrl, image };
+}
+
+// /api/promo/create: a task (JSON), or a channel post (multipart/form-data: the fields, and the image as a file)
 async function handlePromoCreate(request, env, ctx) {
   let body;
+  let imageFile = null;
   try {
-    body = await request.json();
+    if ((request.headers.get("Content-Type") || "").toLowerCase().startsWith("multipart/form-data")) {
+      if (Number(request.headers.get("Content-Length") || 0) > PROMO_IMAGE_MAX_BYTES + 64 * 1024) {
+        return jsonResponse({ error: "invalid_image" }, 413);
+      }
+      const form = await request.formData();
+      body = {};
+      for (const [key, value] of form.entries()) {
+        if (key === "image") {
+          if (typeof value !== "string") imageFile = value;
+        } else if (typeof value === "string") {
+          body[key] = value;
+        }
+      }
+    } else {
+      body = await request.json();
+    }
   } catch (e) {
     return jsonResponse({ error: "invalid_body" }, 400);
   }
   const auth = await authenticateRequest(request, env, body);
   if (!auth.ok) return auth.response;
   const { telegramId } = auth;
-  if (body.type !== "task") return jsonResponse({ error: "invalid_type" }, 400);
-  const title = promoCleanLine(body.title, PROMO_TASK_TITLE_MAX);
-  if (!title) return jsonResponse({ error: "invalid_title" }, 400);
-  const description = promoCleanLine(body.description, PROMO_TASK_DESCRIPTION_MAX);
-  if (description === null) return jsonResponse({ error: "invalid_description" }, 400);
-  const link = promoCleanLink(body.link);
-  if (!link) return jsonResponse({ error: "invalid_link" }, 400);
-  const executions = Number(body.executions);
-  if (!Number.isInteger(executions) || executions < PROMO_TASK_MIN_EXECUTIONS || executions > PROMO_TASK_MAX_EXECUTIONS) {
-    return jsonResponse({ error: "invalid_executions" }, 400);
+  // the order's columns
+  let fields;
+  let image = null;
+  if (body.type === "task") {
+    const title = promoCleanLine(body.title, PROMO_TASK_TITLE_MAX);
+    if (!title) return jsonResponse({ error: "invalid_title" }, 400);
+    const description = promoCleanLine(body.description, PROMO_TASK_DESCRIPTION_MAX);
+    if (description === null) return jsonResponse({ error: "invalid_description" }, 400);
+    const link = promoCleanLink(body.link);
+    if (!link) return jsonResponse({ error: "invalid_link" }, 400);
+    const executions = Number(body.executions);
+    if (!Number.isInteger(executions) || executions < PROMO_TASK_MIN_EXECUTIONS || executions > PROMO_TASK_MAX_EXECUTIONS) {
+      return jsonResponse({ error: "invalid_executions" }, 400);
+    }
+    fields = {
+      type: "task", title, description: description || null, link, executions, price: promoTaskPrice(executions),
+      image_file_id: null, image_thumb_id: null, button_text: null, button_url: null
+    };
+  } else if (body.type === "post") {
+    const post = await promoReadPost(body, imageFile);
+    if (post.error) return jsonResponse({ error: post.error }, 400);
+    image = post.image;
+    fields = {
+      type: "post", title: post.title, description: post.text, link: null, executions: null, price: PROMO_POST_PRICE,
+      image_file_id: null, image_thumb_id: null, button_text: post.buttonText, button_url: post.buttonUrl
+    };
+  } else {
+    return jsonResponse({ error: "invalid_type" }, 400);
   }
-  const price = promoTaskPrice(executions);
+  // a post goes to the admin first, exactly as the channel will show it: Telegram checks it (the image, the button's
+  // link) and gives the image's file_id, before anything is paid. Only for a user who can order now
+  let previewId = null;
+  if (fields.type === "post") {
+    const refusal = promoRefusal(await promoUserState(env, telegramId), fields.price);
+    if (refusal) return refusal;
+    const preview = await sendPromoPostPreview(env, { title: fields.title, description: fields.description, button_text: fields.button_text, button_url: fields.button_url }, image);
+    if (preview.state === "failed") {
+      const reason = String(preview.data.description || "");
+      console.error("promo post preview refused:", reason);
+      if (/button|url/i.test(reason)) return jsonResponse({ error: "invalid_button_link" }, 400);
+      if (image && /photo|image|dimension|file/i.test(reason)) return jsonResponse({ error: "invalid_image" }, 400);
+      return jsonResponse({ error: "send_failed" }, 502);
+    }
+    if (preview.state !== "ok" || !preview.result) return jsonResponse({ error: "send_failed" }, 502);
+    previewId = preview.result.message_id;
+    if (image) {
+      // the sizes come smallest first: the largest is posted, one about 320 px wide is the small image in the app
+      const sizes = Array.isArray(preview.result.photo) ? preview.result.photo : [];
+      const largest = sizes[sizes.length - 1];
+      if (!largest || !largest.file_id) {
+        ctx.waitUntil(promoTelegramCall(env, "deleteMessage", { chat_id: ADMIN_TELEGRAM_ID, message_id: previewId }));
+        return jsonResponse({ error: "send_failed" }, 502);
+      }
+      const small = sizes.find((s) => s.width >= 320 || s.height >= 320) || largest;
+      fields.image_file_id = largest.file_id;
+      fields.image_thumb_id = small.file_id;
+    }
+  }
   // one batch: the order only for a user who is not banned, can pay and has fewer than PROMO_MAX_PENDING orders under
   // review; then the payment only when the order went in (changes() is the row count of the write just before it).
   // paid_locked is the part taken from locked coins, so a refund puts it back there
   const [orderResult, payResult] = await env.DB.batch([
     env.DB.prepare(
-      `INSERT INTO promo_orders (telegram_id, type, status, title, description, link, executions, price, paid_locked, created_at)
-       SELECT telegram_id, 'task', 'pending', ?, ?, ?, ?, ?, MIN(?, MAX(0, COALESCE(locked_coins, 0))), ?
+      `INSERT INTO promo_orders (telegram_id, type, status, title, description, link, executions, price, paid_locked, created_at,
+                                 image_file_id, image_thumb_id, button_text, button_url)
+       SELECT telegram_id, ?, 'pending', ?, ?, ?, ?, ?, MIN(?, MAX(0, COALESCE(locked_coins, 0))), ?, ?, ?, ?, ?
        FROM users
        WHERE telegram_id = ? AND banned_at IS NULL AND coins >= ?
          AND (SELECT COUNT(*) FROM promo_orders WHERE telegram_id = ? AND status = 'pending') < ?
        RETURNING *`
-    ).bind(title, description || null, link, executions, price, price, Date.now(), telegramId, price, telegramId, PROMO_MAX_PENDING),
+    ).bind(
+      fields.type, fields.title, fields.description, fields.link, fields.executions, fields.price, fields.price, Date.now(),
+      fields.image_file_id, fields.image_thumb_id, fields.button_text, fields.button_url,
+      telegramId, fields.price, telegramId, PROMO_MAX_PENDING
+    ),
     env.DB.prepare(
       `UPDATE users SET coins = coins - ?, locked_coins = MAX(0, COALESCE(locked_coins, 0) - ?)
        WHERE telegram_id = ? AND changes() = 1
        RETURNING coins, locked_coins`
-    ).bind(price, price, telegramId)
+    ).bind(fields.price, fields.price, telegramId)
   ]);
   const order = orderResult.results && orderResult.results[0];
   const user = payResult.results && payResult.results[0];
   if (!order || !user) {
-    const row = await env.DB.prepare(
-      `SELECT banned_at, (SELECT COUNT(*) FROM promo_orders WHERE telegram_id = ? AND status = 'pending') AS pending
-       FROM users WHERE telegram_id = ?`
-    ).bind(telegramId, telegramId).first();
-    if (!row) return jsonResponse({ error: "user_not_found" }, 404);
-    if (row.banned_at) return jsonResponse({ error: "banned" }, 403);
-    if (row.pending >= PROMO_MAX_PENDING) return jsonResponse({ error: "too_many_pending", max: PROMO_MAX_PENDING }, 409);
-    return jsonResponse({ error: "insufficient_funds" }, 400);
+    // not paid: the post's preview is taken back from the admin's chat
+    if (previewId) ctx.waitUntil(promoTelegramCall(env, "deleteMessage", { chat_id: ADMIN_TELEGRAM_ID, message_id: previewId }));
+    return promoRefusal(await promoUserState(env, telegramId), fields.price) || jsonResponse({ error: "insufficient_funds" }, 400);
   }
-  ctx.waitUntil(sendPromoAdminCopy(env, order, auth.username));
+  ctx.waitUntil(sendPromoAdminCopy(env, order, auth.username, previewId));
+  const [view] = await promoOrderViews(env, [order]);
   return jsonResponse({
     ok: true,
-    order: promoOrderView(order),
+    order: view,
     coins: user.coins,
     locked_coins: user.locked_coins || 0
   });
@@ -3445,10 +3777,11 @@ async function handlePromoOrders(request, env) {
   const result = await env.DB.prepare(
     `${PROMO_ORDER_VIEW_SELECT} WHERE o.telegram_id = ? ORDER BY o.id DESC LIMIT 30`
   ).bind(auth.telegramId).all();
-  return jsonResponse({ orders: (result.results || []).map(promoOrderView) });
+  return jsonResponse({ orders: await promoOrderViews(env, result.results || []) });
 }
 
-// /api/admin/promo_orders/list — tab: pending (oldest first), approved (approved and completed) or rejected
+// /api/admin/promo_orders/list — tab: pending (oldest first, with posts being published), approved (approved and
+// completed) or rejected
 async function handleAdminPromoOrdersList(request, env) {
   let body;
   try {
@@ -3459,7 +3792,7 @@ async function handleAdminPromoOrdersList(request, env) {
   const auth = await authenticateAdmin(request, env, body);
   if (!auth.ok) return auth.response;
   const tab = body.tab === "approved" || body.tab === "rejected" ? body.tab : "pending";
-  const where = tab === "pending" ? "o.status = 'pending' ORDER BY o.id ASC"
+  const where = tab === "pending" ? "o.status IN ('pending', 'publishing') ORDER BY o.id ASC"
     : tab === "approved" ? "o.status IN ('approved', 'completed') ORDER BY o.id DESC"
     : "o.status = 'rejected' ORDER BY o.id DESC";
   const result = await env.DB.prepare(
@@ -3467,8 +3800,10 @@ async function handleAdminPromoOrdersList(request, env) {
      FROM promo_orders o LEFT JOIN admin_tasks t ON t.id = o.task_id LEFT JOIN users u ON u.telegram_id = o.telegram_id
      WHERE ${where} LIMIT 50`
   ).all();
+  const rows = result.results || [];
+  const views = await promoOrderViews(env, rows);
   return jsonResponse({
-    orders: (result.results || []).map((o) => ({ ...promoOrderView(o), telegram_id: o.telegram_id, username: o.username || null }))
+    orders: views.map((view, i) => ({ ...view, telegram_id: rows[i].telegram_id, username: rows[i].username || null, status: rows[i].status }))
   });
 }
 
@@ -3487,7 +3822,10 @@ async function handleAdminPromoOrdersResolve(request, env) {
   if (body.action !== "approve" && body.action !== "reject") return jsonResponse({ error: "invalid_action" }, 400);
   let order;
   if (body.action === "approve") {
-    order = await approvePromoOrder(env, id);
+    const approved = await approvePromoOrder(env, id);
+    if (approved.error === "publish_failed") return jsonResponse({ error: "publish_failed", detail: approved.detail }, 502);
+    if (approved.error === "publish_unknown") return jsonResponse({ error: "publish_unknown" }, 502);
+    order = approved.order || null;
   } else {
     const reason = typeof body.reason === "string"
       ? Array.from(body.reason.trim()).slice(0, PROMO_REASON_MAX).join("").trim()
@@ -3518,23 +3856,29 @@ async function handlePromoCallback(cbq, env) {
       await answerCallbackQuery(env, cbq.id, "⚠️ Order not found");
       return;
     }
-    if (order.status !== "pending") {
+    // a post being published (or one Telegram did not answer for) can't be rejected; Approve decides when it can go again
+    if (order.status === "publishing" && action === "rj") {
+      await answerCallbackQuery(env, cbq.id, "⏳ This post is being published");
+      return;
+    }
+    if (order.status !== "pending" && order.status !== "publishing") {
       await answerCallbackQuery(env, cbq.id, order.status === "rejected" ? "⚠️ Already rejected" : "⚠️ Already approved");
       await refreshPromoAdminCopy(env, order, messageId);
       return;
     }
+    const isPost = order.type === "post";
     if (action === "ap" || action === "back") {
       await withdrawTelegramCall(env, "editMessageReplyMarkup", {
         chat_id: ADMIN_TELEGRAM_ID,
         message_id: messageId,
         reply_markup: action === "ap"
           ? { inline_keyboard: [[
-              { text: "✅ Yes, approve", callback_data: `po_yes_${orderId}` },
+              { text: isPost ? "✅ Yes, publish" : "✅ Yes, approve", callback_data: `po_yes_${orderId}` },
               { text: "↩️ Back", callback_data: `po_back_${orderId}` }
             ]] }
           : promoAdminKeyboard(orderId)
       });
-      await answerCallbackQuery(env, cbq.id, action === "ap" ? "Approve this order?" : "");
+      await answerCallbackQuery(env, cbq.id, action === "ap" ? (isPost ? "Publish this post in the channel?" : "Approve this order?") : "");
       return;
     }
     if (action === "rj") {
@@ -3547,7 +3891,25 @@ async function handlePromoCallback(cbq, env) {
       return;
     }
     const approved = await approvePromoOrder(env, orderId, messageId);
-    await answerCallbackQuery(env, cbq.id, approved ? "✅ Approved" : "⚠️ Already processed");
+    if (approved.order) {
+      await answerCallbackQuery(env, cbq.id, isPost ? "✅ Published" : "✅ Approved");
+      return;
+    }
+    if (approved.error === "publish_failed" || approved.error === "publish_unknown") {
+      // still to be decided: the buttons come back, and the admin is told why it was not published
+      await withdrawTelegramCall(env, "editMessageReplyMarkup", { chat_id: ADMIN_TELEGRAM_ID, message_id: messageId, reply_markup: promoAdminKeyboard(orderId) });
+      await answerCallbackQuery(env, cbq.id, "⚠️ Not published");
+      await sendMessage(env, ADMIN_TELEGRAM_ID, {
+        text: approved.error === "publish_failed"
+          ? `⚠️ Promo Order #${orderId} was not published.\nTelegram: ${approved.detail || "no reason given"}\n\nThe order is still pending: approve it again, or reject it.`
+          : `⚠️ Telegram did not answer while publishing Promo Order #${orderId}.\nCheck the channel: if the post is not there, approve it again in 2 minutes.`,
+        reply_parameters: { message_id: messageId, allow_sending_without_reply: true },
+        link_preview_options: { is_disabled: true }
+      });
+      return;
+    }
+    const current = await env.DB.prepare("SELECT status FROM promo_orders WHERE id = ?").bind(orderId).first();
+    await answerCallbackQuery(env, cbq.id, current && current.status === "publishing" ? "⏳ Being published, check the channel" : "⚠️ Already processed");
   } catch (e) {
     console.error("promo callback failed:", e?.message || e);
     await answerCallbackQuery(env, cbq.id, "⚠️ Something went wrong");

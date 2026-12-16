@@ -2085,6 +2085,78 @@ body:has(#page-promo.is-active) .fireflies{ display:none; }
 .pm-order__meta b{ color:var(--ink); font-weight:700; }
 .pm-order__reason{ margin-top:calc(10px * var(--s)); font-size:calc(11px * var(--s)); color:#f2a597; background:rgba(217,99,79,.09); border-radius:calc(10px * var(--s)); padding:calc(8px * var(--s)) calc(10px * var(--s)); line-height:1.45; overflow-wrap:anywhere; }
 .pm-empty{ text-align:center; color:var(--ink-faint); font-size:calc(12px * var(--s)); padding:calc(36px * var(--s)) 0; }
+#page-promo [hidden]{ display:none !important; }
+/* Channel post: the channel card, the form, and a preview drawn like a Telegram channel post */
+.pm-channel__badge{
+  display:inline-flex; align-items:center; gap:calc(6px * var(--s)); font-size:calc(11px * var(--s)); font-weight:800; color:#8cc2ff;
+  background:rgba(74,158,255,.14); border-radius:999px; padding:calc(5px * var(--s)) calc(11px * var(--s)) calc(5px * var(--s)) calc(8px * var(--s));
+}
+.pm-channel__badge svg{ width:calc(15px * var(--s)); height:calc(15px * var(--s)); }
+.pm-channel__text{ font-size:calc(12px * var(--s)); color:var(--ink-dim); line-height:1.45; margin:calc(10px * var(--s)) 0 calc(12px * var(--s)); }
+.pm-channel__row{ display:flex; align-items:center; gap:calc(10px * var(--s)); }
+.pm-channel__icon{
+  width:calc(44px * var(--s)); height:calc(44px * var(--s)); border-radius:calc(13px * var(--s)); flex-shrink:0;
+  display:flex; align-items:center; justify-content:center;
+}
+.pm-channel__icon svg{ width:calc(21px * var(--s)); height:calc(21px * var(--s)); }
+.pm-channel__body{ flex:1; min-width:0; }
+.pm-channel__kind{ font-size:calc(10.5px * var(--s)); color:var(--ink-dim); }
+.pm-channel__name{
+  display:inline-flex; align-items:center; gap:calc(2px * var(--s)); padding:0; margin-top:calc(1px * var(--s));
+  background:none; border:none; cursor:pointer; font:inherit; font-weight:800; font-size:calc(14px * var(--s)); color:var(--ink); text-align:left;
+}
+.pm-channel__name svg{ width:calc(17px * var(--s)); height:calc(17px * var(--s)); color:#8cc2ff; flex-shrink:0; }
+.pm-channel__count{ text-align:right; flex-shrink:0; }
+.pm-channel__count b{ display:block; font-family:var(--font-display); font-weight:800; font-size:calc(17px * var(--s)); color:var(--ink); line-height:1.1; }
+.pm-channel__count span{ display:block; font-size:calc(10px * var(--s)); color:var(--ink-dim); }
+.pm-textarea{ resize:none; line-height:1.45; min-height:calc(110px * var(--s)); display:block; }
+.pm-input--gap{ margin-top:calc(8px * var(--s)); }
+.pm-image{
+  display:flex; align-items:center; justify-content:center; gap:calc(8px * var(--s)); cursor:pointer;
+  border:1.5px dashed rgba(196,181,253,.32); border-radius:calc(12px * var(--s)); background:rgba(16,12,26,.35);
+  padding:calc(14px * var(--s)); font-size:calc(12px * var(--s)); font-weight:700; color:var(--ink-dim);
+}
+.pm-image svg{ width:calc(20px * var(--s)); height:calc(20px * var(--s)); flex-shrink:0; }
+.pm-image.is-busy{ opacity:.6; pointer-events:none; }
+.pm-image-chosen{
+  display:flex; align-items:center; gap:calc(10px * var(--s)); background:rgba(16,12,26,.5);
+  border:1px solid rgba(196,181,253,.18); border-radius:calc(12px * var(--s)); padding:calc(8px * var(--s));
+}
+.pm-image-chosen img{ width:calc(52px * var(--s)); height:calc(52px * var(--s)); border-radius:calc(9px * var(--s)); object-fit:cover; flex-shrink:0; }
+.pm-image-chosen__body{ flex:1; min-width:0; }
+.pm-image-chosen__name{ font-size:calc(12px * var(--s)); font-weight:700; color:var(--ink); }
+.pm-image-chosen__size{ font-size:calc(10.5px * var(--s)); color:var(--ink-dim); margin-top:calc(2px * var(--s)); }
+.pm-image-chosen__remove{
+  flex-shrink:0; border:none; cursor:pointer; font:inherit; font-size:calc(11px * var(--s)); font-weight:700;
+  color:#ef8b7a; background:rgba(217,99,79,.12); border-radius:999px; padding:calc(6px * var(--s)) calc(12px * var(--s));
+}
+.pm-tgpost{ background:#0e1621; border:1px solid rgba(255,255,255,.06); border-radius:var(--radius-md); padding:calc(12px * var(--s)); }
+.pm-tgpost__bubble{ background:#182533; border-radius:calc(14px * var(--s)); overflow:hidden; }
+.pm-tgpost__img{ display:block; width:100%; max-height:calc(360px * var(--s)); object-fit:cover; }
+.pm-tgpost__body{ padding:calc(8px * var(--s)) calc(11px * var(--s)) calc(10px * var(--s)); }
+.pm-tgpost__from{ font-size:calc(12.5px * var(--s)); font-weight:700; color:#6ab3f3; margin-bottom:calc(4px * var(--s)); }
+.pm-tgpost__title{ font-size:calc(13.5px * var(--s)); font-weight:800; color:#ffffff; white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.35; }
+.pm-tgpost__text{ font-size:calc(13px * var(--s)); color:#e9eef3; white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.4; margin-top:calc(14px * var(--s)); }
+.pm-tgpost__title.is-placeholder, .pm-tgpost__text.is-placeholder{ color:rgba(255,255,255,.32); }
+.pm-tgpost__tag{ font-size:calc(13px * var(--s)); color:#6ab3f3; margin-top:calc(14px * var(--s)); }
+.pm-tgpost__btn{
+  position:relative; margin-top:calc(4px * var(--s)); background:#1f2f40; border-radius:calc(10px * var(--s));
+  padding:calc(9px * var(--s)) calc(20px * var(--s)); text-align:center; font-size:calc(13px * var(--s)); font-weight:600; color:#ffffff; overflow-wrap:anywhere;
+}
+.pm-tgpost__btn svg{ position:absolute; top:calc(5px * var(--s)); right:calc(6px * var(--s)); width:calc(10px * var(--s)); height:calc(10px * var(--s)); }
+.pm-card--gap{ margin-top:calc(12px * var(--s)); }
+.pm-summary--plain{ margin-top:0; padding-top:0; border-top:none; }
+.pm-status.is-published{ background:rgba(111,191,115,.15); color:#8fd694; }
+.pm-order__post{ display:flex; gap:calc(10px * var(--s)); margin-top:calc(8px * var(--s)); }
+.pm-order__post img{ width:calc(58px * var(--s)); height:calc(58px * var(--s)); border-radius:calc(10px * var(--s)); object-fit:cover; flex-shrink:0; background:rgba(255,255,255,.05); }
+.pm-order__post-body{ flex:1; min-width:0; }
+.pm-order__post .pm-order__title{ margin-top:0; }
+.pm-order__clamp{ display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.pm-order__btn{ margin-top:calc(4px * var(--s)); font-size:calc(10.5px * var(--s)); color:#8cc2ff; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.pm-view-post{
+  width:100%; margin-top:calc(10px * var(--s)); cursor:pointer; font:inherit; font-size:calc(12px * var(--s)); font-weight:800;
+  color:#8cc2ff; background:rgba(74,158,255,.12); border:1px solid rgba(74,158,255,.3); border-radius:calc(12px * var(--s)); padding:calc(8px * var(--s));
+}
 .checkin-copy-btn{
   flex-shrink:0; padding:calc(8.5px * var(--s)) calc(12px * var(--s)); border-radius:calc(11px * var(--s));
   font-weight:800; font-size:calc(9.5px * var(--s));
@@ -5012,13 +5084,12 @@ body.reduce-motion .firefly{
 
         <div class="pm-label">Choose a format</div>
         <div class="pm-types">
-          <button class="pm-type is-active" type="button">
+          <button class="pm-type is-active" type="button" data-pm-type="task" onclick="promoSelectType('task')">
             <span class="pm-type__icon checkin-icon checkin-icon--link"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
             <div class="pm-type__name">Task</div>
             <div class="pm-type__price">50K / 100</div>
           </button>
-          <button class="pm-type is-soon" type="button" disabled>
-            <span class="pm-type__soon">Soon</span>
+          <button class="pm-type" type="button" data-pm-type="post" onclick="promoSelectType('post')">
             <span class="pm-type__icon checkin-icon checkin-icon--news"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22 11 13 2 9z"/></svg></span>
             <div class="pm-type__name">Channel post</div>
             <div class="pm-type__price">500K</div>
@@ -5031,6 +5102,7 @@ body.reduce-motion .firefly{
           </button>
         </div>
 
+        <div id="promo-form-task">
         <div class="pm-label">Task details</div>
         <div class="pm-card">
           <div class="pm-field">
@@ -5066,6 +5138,81 @@ body.reduce-motion .firefly{
           </div>
           <button class="pm-submit" id="promo-submit" onclick="promoSubmitTask()" disabled>Pay &amp; Submit</button>
           <div class="pm-note">The admin reviews every order. A rejected order is refunded in full.</div>
+        </div>
+        </div>
+
+        <div id="promo-form-post" hidden>
+          <div class="pm-label">Where it is published</div>
+          <div class="pm-card pm-channel">
+            <div class="pm-channel__badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>Official channel</div>
+            <div class="pm-channel__text">Your post will be published in our Telegram channel.</div>
+            <div class="pm-channel__row">
+              <span class="pm-channel__icon checkin-icon checkin-icon--news"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22 11 13 2 9z"/></svg></span>
+              <div class="pm-channel__body">
+                <div class="pm-channel__kind">Telegram channel</div>
+                <button type="button" class="pm-channel__name" onclick="promoOpenChannel()">MinerXRealm News<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button>
+              </div>
+              <div class="pm-channel__count" id="promo-channel-count" hidden><b id="promo-channel-subs">0</b><span>subscribers</span></div>
+            </div>
+          </div>
+
+          <div class="pm-label">Post details</div>
+          <div class="pm-card">
+            <div class="pm-field">
+              <div class="pm-field__head"><span class="pm-field__name">Image <em>(optional)</em></span></div>
+              <label class="pm-image" id="promo-image-add">
+                <input type="file" accept="image/jpeg,image/png" onchange="promoPickImage(this)" hidden>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.8"/><path d="m21 15-5-5L5 21"/></svg>
+                <span id="promo-image-add-text">Add a JPG or PNG image</span>
+              </label>
+              <div class="pm-image-chosen" id="promo-image-chosen" hidden>
+                <img id="promo-image-thumb" alt="">
+                <div class="pm-image-chosen__body">
+                  <div class="pm-image-chosen__name">Image added</div>
+                  <div class="pm-image-chosen__size" id="promo-image-size"></div>
+                </div>
+                <button type="button" class="pm-image-chosen__remove" onclick="promoRemoveImage()">Remove</button>
+              </div>
+              <div class="pm-hint" id="promo-image-hint">Made smaller than 1 MB on your phone before sending</div>
+            </div>
+            <div class="pm-field">
+              <div class="pm-field__head"><span class="pm-field__name">Title</span><span class="pm-field__count" id="promo-post-title-count">0/100</span></div>
+              <input class="pm-input" id="promo-post-title" maxlength="100" placeholder="e.g. Our game is live" autocomplete="off" oninput="promoUpdateForm()">
+            </div>
+            <div class="pm-field">
+              <div class="pm-field__head"><span class="pm-field__name">Text</span><span class="pm-field__count" id="promo-post-text-count">0/800</span></div>
+              <textarea class="pm-input pm-textarea" id="promo-post-text" maxlength="800" rows="6" placeholder="Tell players about your project" oninput="promoUpdateForm()"></textarea>
+            </div>
+            <div class="pm-field">
+              <div class="pm-field__head"><span class="pm-field__name">Button <em>(optional)</em></span><span class="pm-field__count" id="promo-post-btn-count">0/20</span></div>
+              <input class="pm-input" id="promo-post-btn-text" maxlength="20" placeholder="Button text, e.g. Play now" autocomplete="off" oninput="promoUpdateForm()">
+              <input class="pm-input pm-input--gap" id="promo-post-btn-link" maxlength="256" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="https://t.me/yourbot" oninput="promoUpdateForm()">
+              <div class="pm-hint" id="promo-post-btn-hint">A button under the post that opens your link</div>
+            </div>
+          </div>
+
+          <div class="pm-label">Preview</div>
+          <div class="pm-tgpost">
+            <div class="pm-tgpost__bubble">
+              <img class="pm-tgpost__img" id="promo-pv-img" alt="" hidden>
+              <div class="pm-tgpost__body">
+                <div class="pm-tgpost__from">MinerXRealm News</div>
+                <div class="pm-tgpost__title" id="promo-pv-title"></div>
+                <div class="pm-tgpost__text" id="promo-pv-text"></div>
+                <div class="pm-tgpost__tag">#ad</div>
+              </div>
+            </div>
+            <div class="pm-tgpost__btn" id="promo-pv-btn" hidden><span id="promo-pv-btn-text"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></div>
+          </div>
+
+          <div class="pm-card pm-card--gap">
+            <div class="pm-summary pm-summary--plain">
+              <div class="pm-sum-row"><span>Published in</span><b>MinerXRealm News</b></div>
+              <div class="pm-sum-row is-total"><span>Total</span><b>500,000 coins</b></div>
+            </div>
+            <button class="pm-submit" id="promo-post-submit" onclick="promoSubmitPost()" disabled>Pay &amp; Submit</button>
+            <div class="pm-note">The admin reviews every post. A rejected post is refunded in full.</div>
+          </div>
         </div>
       </div>
 
@@ -11010,10 +11157,24 @@ var PROMO_TASK_MIN_EXECUTIONS = 100;
 var PROMO_TASK_MAX_EXECUTIONS = 100000;
 var PROMO_TASK_TITLE_MAX = 20;
 var PROMO_TASK_DESCRIPTION_MAX = 30;
-var PROMO_STATE_LABEL = { review: 'Under review', active: 'Active', completed: 'Completed', rejected: 'Rejected', ended: 'Ended' };
+// Channel post: the lengths are counted like Telegram and maxlength count them (UTF-16 units)
+var PROMO_POST_PRICE = 500000;
+var PROMO_POST_TITLE_MAX = 100;
+var PROMO_POST_TEXT_MAX = 800;
+var PROMO_BUTTON_TEXT_MAX = 20;
+var PROMO_IMAGE_MAX_BYTES = 1024 * 1024;
+var PROMO_IMAGE_MAX_SIDE = 1280;
+var PROMO_NEWS_CHANNEL_URL = 'https://t.me/MinerXRealmNews';
+var PROMO_STATE_LABEL = { review: 'Under review', active: 'Active', completed: 'Completed', rejected: 'Rejected', ended: 'Ended', published: 'Published' };
 var promoSubmitBusy = false;
 var promoOrdersRequest = 0;
+var promoType = 'task';
+// the post's image after it was made smaller here: { blob, url } (an object URL for the previews)
+var promoPostImage = null;
+var promoImageBusy = false;
+var promoChannelLoaded = false;
 function openPromoPage(){
+  promoSelectType(promoType);
   promoSwitchTab('add');
   promoRenderBalance();
   promoUpdateForm();
@@ -11036,6 +11197,8 @@ function promoSwitchTab(tab){
   });
   document.getElementById('promo-panel-add').classList.toggle('is-active', tab === 'add');
   document.getElementById('promo-panel-orders').classList.toggle('is-active', tab === 'orders');
+  // the other tab opens at its top (the post form is long)
+  document.getElementById('page-promo').scrollTop = 0;
   if (tab === 'orders') promoLoadOrders();
 }
 function promoNumber(n){
@@ -11067,7 +11230,22 @@ function promoSetHint(id, text, isError){
   el.textContent = text;
   el.classList.toggle('is-error', !!isError);
 }
+// the format tiles: Task or Channel post (Bot broadcast is not open yet)
+function promoSelectType(type){
+  promoType = type === 'post' ? 'post' : 'task';
+  document.querySelectorAll('#page-promo .pm-type[data-pm-type]').forEach(function(el){
+    el.classList.toggle('is-active', el.getAttribute('data-pm-type') === promoType);
+  });
+  document.getElementById('promo-form-task').hidden = promoType !== 'task';
+  document.getElementById('promo-form-post').hidden = promoType !== 'post';
+  if (promoType === 'post') promoLoadChannel();
+  promoUpdateForm();
+}
 function promoUpdateForm(){
+  promoUpdateTaskForm();
+  promoUpdatePostForm();
+}
+function promoUpdateTaskForm(){
   var titleEl = document.getElementById('promo-title');
   var descEl = document.getElementById('promo-desc');
   var execEl = document.getElementById('promo-executions');
@@ -11094,6 +11272,178 @@ function promoUpdateForm(){
   var btn = document.getElementById('promo-submit');
   btn.disabled = promoSubmitBusy || !formOk || !enough;
   btn.textContent = promoSubmitBusy ? 'Sending…' : (formOk && !enough ? 'Not enough coins' : 'Pay & Submit');
+}
+// the news channel's subscribers: read once per app session (the server and the browser keep it until 00:00 UTC);
+// hidden when it could not be read
+function promoLoadChannel(){
+  if (promoChannelLoaded) return;
+  promoChannelLoaded = true;
+  fetch('/api/promo/channel')
+  .then(function(res){ return res.json(); })
+  .then(function(data){
+    if (typeof data.subscribers !== 'number') return;
+    document.getElementById('promo-channel-subs').textContent = promoNumber(data.subscribers);
+    document.getElementById('promo-channel-count').hidden = false;
+  })
+  .catch(function(){ promoChannelLoaded = false; });
+}
+function promoOpenChannel(){
+  var tg = window.Telegram && window.Telegram.WebApp;
+  if (tg && tg.openTelegramLink) tg.openTelegramLink(PROMO_NEWS_CHANNEL_URL);
+  else window.open(PROMO_NEWS_CHANNEL_URL, '_blank');
+}
+function promoImageSizeText(bytes){
+  return bytes >= 1024 * 1024 ? (bytes / 1024 / 1024).toFixed(1) + ' MB' : Math.max(1, Math.round(bytes / 1024)) + ' KB';
+}
+// the chosen image as a JPEG of at most 1280 px on its longest side and at most 1 MB (lower quality, then smaller,
+// until it fits). A transparent PNG gets a white background, as Telegram shows it
+function promoCompressImage(file){
+  return new Promise(function(resolve, reject){
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function(){
+      URL.revokeObjectURL(url);
+      var w = img.naturalWidth, h = img.naturalHeight;
+      if (!w || !h) return reject(new Error('read'));
+      if (Math.max(w, h) / Math.min(w, h) > 20) return reject(new Error('ratio'));
+      var qualities = [0.88, 0.8, 0.7, 0.6];
+      var attempt = function(scale, qi){
+        var cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
+        var canvas = document.createElement('canvas');
+        canvas.width = cw;
+        canvas.height = ch;
+        var cx = canvas.getContext('2d');
+        cx.fillStyle = '#ffffff';
+        cx.fillRect(0, 0, cw, ch);
+        cx.drawImage(img, 0, 0, cw, ch);
+        canvas.toBlob(function(blob){
+          if (!blob) return reject(new Error('encode'));
+          if (blob.size <= PROMO_IMAGE_MAX_BYTES) return resolve(blob);
+          if (qi < qualities.length - 1) return attempt(scale, qi + 1);
+          if (scale > 0.2) return attempt(scale * 0.75, 0);
+          reject(new Error('size'));
+        }, 'image/jpeg', qualities[qi]);
+      };
+      attempt(Math.min(1, PROMO_IMAGE_MAX_SIDE / Math.max(w, h)), 0);
+    };
+    img.onerror = function(){
+      URL.revokeObjectURL(url);
+      reject(new Error('read'));
+    };
+    img.src = url;
+  });
+}
+function promoPickImage(input){
+  var file = input.files && input.files[0];
+  input.value = '';
+  if (!file || promoImageBusy) return;
+  var isImage = /^image\/(jpeg|png)$/i.test(file.type) || /\.(jpe?g|png)$/i.test(file.name || '');
+  if (!isImage){
+    promoSetHint('promo-image-hint', 'Use a JPG or PNG image', true);
+    return;
+  }
+  if (file.size > 25 * 1024 * 1024){
+    promoSetHint('promo-image-hint', 'This image is too big, choose another one', true);
+    return;
+  }
+  promoImageBusy = true;
+  var box = document.getElementById('promo-image-add');
+  box.classList.add('is-busy');
+  document.getElementById('promo-image-add-text').textContent = 'Preparing the image…';
+  promoCompressImage(file)
+  .then(function(blob){
+    promoRemoveImage();
+    promoPostImage = { blob: blob, url: URL.createObjectURL(blob) };
+    document.getElementById('promo-image-thumb').src = promoPostImage.url;
+    document.getElementById('promo-image-size').textContent = 'JPG · ' + promoImageSizeText(blob.size);
+    promoSetHint('promo-image-hint', 'Made smaller than 1 MB on your phone before sending', false);
+  })
+  .catch(function(err){
+    promoSetHint('promo-image-hint', err && err.message === 'ratio' ? 'This image is too long or too narrow' : 'This image can’t be used, choose another one', true);
+  })
+  .finally(function(){
+    promoImageBusy = false;
+    box.classList.remove('is-busy');
+    document.getElementById('promo-image-add-text').textContent = 'Add a JPG or PNG image';
+    promoUpdateForm();
+  });
+}
+function promoRemoveImage(){
+  if (promoPostImage) URL.revokeObjectURL(promoPostImage.url);
+  promoPostImage = null;
+  promoUpdateForm();
+}
+// the post's fields, and whether they can be sent: the title and the text, and a button only with both its text and
+// a https link
+function promoPostFields(){
+  var buttonText = document.getElementById('promo-post-btn-text').value.trim();
+  var buttonUrl = document.getElementById('promo-post-btn-link').value.trim();
+  // the text as the server keeps it (each line's spaces, at most one empty line in a row), so the preview matches
+  var text = document.getElementById('promo-post-text').value.replace(/\r\n?/g, '\n').split('\n')
+    .map(function(line){ return line.replace(/\s+/g, ' ').trim(); }).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  return {
+    type: 'post',
+    title: document.getElementById('promo-post-title').value.replace(/\s+/g, ' ').trim(),
+    text: text,
+    button_text: buttonText,
+    button_url: buttonUrl
+  };
+}
+function promoUpdatePostForm(){
+  var post = promoPostFields();
+  var titleEl = document.getElementById('promo-post-title');
+  var textEl = document.getElementById('promo-post-text');
+  var btnEl = document.getElementById('promo-post-btn-text');
+  document.getElementById('promo-post-title-count').textContent = titleEl.value.length + '/' + PROMO_POST_TITLE_MAX;
+  document.getElementById('promo-post-text-count').textContent = textEl.value.length + '/' + PROMO_POST_TEXT_MAX;
+  document.getElementById('promo-post-btn-count').textContent = btnEl.value.length + '/' + PROMO_BUTTON_TEXT_MAX;
+  var hasButton = post.button_text !== '' || post.button_url !== '';
+  var linkOk = promoValidLink(post.button_url);
+  var buttonOk = !hasButton || (post.button_text !== '' && linkOk);
+  var buttonHint = 'A button under the post that opens your link';
+  if (hasButton && post.button_text === '') buttonHint = 'Add the button text too, or clear the link';
+  else if (hasButton && post.button_url === '') buttonHint = 'Add the button link too, or clear the text';
+  else if (hasButton && !linkOk) buttonHint = 'Use a full link that starts with https://';
+  promoSetHint('promo-post-btn-hint', buttonHint, !buttonOk);
+  // the image picker or the chosen image
+  document.getElementById('promo-image-add').hidden = !!promoPostImage;
+  document.getElementById('promo-image-chosen').hidden = !promoPostImage;
+  // the preview
+  var pvImg = document.getElementById('promo-pv-img');
+  pvImg.hidden = !promoPostImage;
+  if (promoPostImage && pvImg.getAttribute('src') !== promoPostImage.url) pvImg.src = promoPostImage.url;
+  if (!promoPostImage) pvImg.removeAttribute('src');
+  var pvTitle = document.getElementById('promo-pv-title');
+  pvTitle.textContent = post.title || 'Your title';
+  pvTitle.classList.toggle('is-placeholder', !post.title);
+  var pvText = document.getElementById('promo-pv-text');
+  pvText.textContent = post.text || 'Your text';
+  pvText.classList.toggle('is-placeholder', !post.text);
+  document.getElementById('promo-pv-btn').hidden = !(post.button_text && linkOk);
+  document.getElementById('promo-pv-btn-text').textContent = post.button_text;
+  var formOk = post.title !== '' && post.text !== '' && buttonOk && !promoImageBusy;
+  var enough = PROMO_POST_PRICE <= CURRENT_COINS_BALANCE;
+  var btn = document.getElementById('promo-post-submit');
+  btn.disabled = promoSubmitBusy || !formOk || !enough;
+  btn.textContent = promoSubmitBusy ? 'Sending…' : (formOk && !enough ? 'Not enough coins' : 'Pay & Submit');
+}
+function promoSubmitPost(){
+  if (promoSubmitBusy) return;
+  var initData = getTelegramInitData();
+  if (!initData){
+    alert('Open this app from Telegram to place an order.');
+    return;
+  }
+  var post = promoPostFields();
+  var question = 'Pay ' + promoNumber(PROMO_POST_PRICE) + ' coins to publish this post in MinerXRealm News?\n\n' +
+    'The admin reviews your post. If it is rejected, the coins come back to you.';
+  var image = promoPostImage ? promoPostImage.blob : null;
+  var tg = window.Telegram && window.Telegram.WebApp;
+  if (tg && tg.showConfirm && tg.isVersionAtLeast && tg.isVersionAtLeast('6.2')){
+    tg.showConfirm(question, function(yes){ if (yes) promoSendOrder(initData, post, image); });
+  } else if (window.confirm(question)){
+    promoSendOrder(initData, post, image);
+  }
 }
 function promoSubmitTask(){
   if (promoSubmitBusy) return;
@@ -11123,16 +11473,27 @@ var PROMO_ERROR_TEXT = {
   insufficient_funds: 'Not enough Coins',
   too_many_pending: 'You already have 3 orders under review',
   invalid_link: 'Use a full link that starts with https://',
+  invalid_button_link: 'Telegram does not accept this button link',
+  invalid_button_text: 'Add both the button text and its link',
+  invalid_image: 'This image can’t be used, choose another one',
+  send_failed: 'Could not send your order, nothing was paid. Try again',
   banned: 'This account can’t place orders'
 };
-function promoSendOrder(initData, order){
+// a task goes as JSON; a post as a form, with its image as a file (image: a Blob or null)
+function promoSendOrder(initData, order, image){
   promoSubmitBusy = true;
   promoUpdateForm();
-  fetch('/api/promo/create', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(Object.assign({ initData: initData }, order))
-  })
+  var request;
+  if (order.type === 'post'){
+    var form = new FormData();
+    form.append('initData', initData);
+    Object.keys(order).forEach(function(key){ form.append(key, order[key]); });
+    if (image) form.append('image', image, 'post.jpg');
+    request = { method: 'POST', body: form };
+  } else {
+    request = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ initData: initData }, order)) };
+  }
+  fetch('/api/promo/create', request)
   .then(function(res){ return res.json(); })
   .then(function(data){
     if (data.error){
@@ -11140,10 +11501,17 @@ function promoSendOrder(initData, order){
       return;
     }
     updateBalanceDisplay({ coins: data.coins, gram: CURRENT_GRAM_BALANCE, locked_coins: data.locked_coins });
-    document.getElementById('promo-title').value = '';
-    document.getElementById('promo-desc').value = '';
-    document.getElementById('promo-link').value = '';
-    document.getElementById('promo-executions').value = '100';
+    if (order.type === 'post'){
+      ['promo-post-title', 'promo-post-text', 'promo-post-btn-text', 'promo-post-btn-link'].forEach(function(id){
+        document.getElementById(id).value = '';
+      });
+      promoRemoveImage();
+    } else {
+      document.getElementById('promo-title').value = '';
+      document.getElementById('promo-desc').value = '';
+      document.getElementById('promo-link').value = '';
+      document.getElementById('promo-executions').value = '100';
+    }
     showAppToast({ title: 'Order Sent', icon: PRIZE_ICON_URLS.coins, amount: 'Under review' });
     promoSwitchTab('orders');
   })
@@ -11186,6 +11554,7 @@ function promoLoadOrders(){
   });
 }
 function promoOrderCard(o){
+  if (o.type === 'post') return promoPostOrderCard(o);
   var state = PROMO_STATE_LABEL[o.state] ? o.state : 'review';
   var date = new Date(Number(o.created_at)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
   var html =
@@ -11209,6 +11578,38 @@ function promoOrderCard(o){
       promoNumber(o.price) + ' coins were refunded to your balance.</div>';
   }
   return html + '</div>';
+}
+// a channel post in My Orders: its small image, title, the start of its text and its button; View post once published
+function promoPostOrderCard(o){
+  var state = o.state === 'published' || o.state === 'rejected' ? o.state : 'review';
+  var date = new Date(Number(o.created_at)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  var image = /^\/api\/promo\/image\//.test(o.image_url || '') ? '<img loading="lazy" src="' + escapeHtmlClient(o.image_url) + '" alt="">' : '';
+  var html =
+    '<div class="pm-card pm-order">' +
+      '<div class="pm-order__top"><span>#' + Number(o.id) + ' · Channel post · ' + date + '</span>' +
+        '<span class="pm-status is-' + state + '">' + PROMO_STATE_LABEL[state] + '</span></div>' +
+      '<div class="pm-order__post">' + image +
+        '<div class="pm-order__post-body">' +
+          '<div class="pm-order__title">' + escapeHtmlClient(o.title) + '</div>' +
+          '<div class="pm-order__desc pm-order__clamp">' + escapeHtmlClient(o.description || '') + '</div>' +
+          (o.button_text ? '<div class="pm-order__btn">Button: ' + escapeHtmlClient(o.button_text) + '</div>' : '') +
+        '</div>' +
+      '</div>' +
+      '<div class="pm-order__meta"><span>MinerXRealm News</span><span>' + promoNumber(o.price) + ' coins</span></div>';
+  if (state === 'published' && /^https:\/\/t\.me\/MinerXRealmNews\/\d+$/.test(o.post_url || '')){
+    html += '<button class="pm-view-post" onclick="promoOpenPost(\'' + o.post_url + '\')">View post</button>';
+  }
+  if (state === 'rejected'){
+    html += '<div class="pm-order__reason">' + (o.reason ? 'Reason: ' + escapeHtmlClient(o.reason) + '<br>' : '') +
+      promoNumber(o.price) + ' coins were refunded to your balance.</div>';
+  }
+  return html + '</div>';
+}
+function promoOpenPost(url){
+  if (!/^https:\/\/t\.me\/MinerXRealmNews\/\d+$/.test(url)) return;
+  var tg = window.Telegram && window.Telegram.WebApp;
+  if (tg && tg.openTelegramLink) tg.openTelegramLink(url);
+  else window.open(url, '_blank');
 }
 function openDepositModal(){
   document.getElementById('deposit-input').value = '';

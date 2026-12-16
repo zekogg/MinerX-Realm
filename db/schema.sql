@@ -208,7 +208,12 @@ CREATE TABLE promo_orders (
   reason TEXT,
   admin_message_id INTEGER,
   created_at INTEGER NOT NULL,
-  resolved_at INTEGER
+  resolved_at INTEGER,
+  image_file_id TEXT,
+  image_thumb_id TEXT,
+  button_text TEXT,
+  button_url TEXT,
+  channel_message_id INTEGER
 );
 
 CREATE TABLE leaderboard_payouts (
