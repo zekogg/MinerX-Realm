@@ -11196,7 +11196,7 @@ function runPromoRedeemRequest(initData, code, input){
 // Deposit
 var DEPOSIT_ADDRESS = '';
 var DEPOSIT_MEMO = '';
-var DEPOSIT_MIN_GRAM = 2;
+var DEPOSIT_MIN_GRAM = 1;
 var depositPollTimer = null;
 var depositCheckBusy = false;
 var depositPollStartedAt = 0;
@@ -11228,6 +11228,10 @@ var PROMO_STATE_LABEL = {
 };
 var promoSubmitBusy = false;
 var promoOrdersRequest = 0;
+// My Orders is loaded once and shown again as it was for 10 minutes (a status changes only when the admin acts, and
+// the bot tells the user); a new order, or one that may have gone in, loads it again at once
+var PROMO_ORDERS_TTL_MS = 10 * 60 * 1000;
+var promoOrdersLoadedAt = 0;
 var promoType = 'task';
 // the post's image after it was made smaller here: { blob, url } (an object URL for the previews)
 var promoPostImage = null;
@@ -11621,10 +11625,12 @@ function promoSendOrder(initData, order, image){
       document.getElementById('promo-executions').value = '100';
     }
     showAppToast({ title: 'Order Sent', icon: PRIZE_ICON_URLS.coins, amount: 'Under review' });
+    promoOrdersLoadedAt = 0;
     promoSwitchTab('orders');
   })
   .catch(function(err){
     console.error('promo order failed:', err);
+    promoOrdersLoadedAt = 0;
     showBuyErrorToast('Check your connection, then look in My Orders', { title: 'Not Sent' });
   })
   .finally(function(){
@@ -11639,6 +11645,7 @@ function promoLoadOrders(){
     box.innerHTML = '<div class="pm-empty">Open the app from Telegram to see your orders.</div>';
     return;
   }
+  if (promoOrdersLoadedAt && Date.now() - promoOrdersLoadedAt < PROMO_ORDERS_TTL_MS) return;
   if (!box.querySelector('.pm-order')) box.innerHTML = '<div class="pm-empty">Loading…</div>';
   var request = ++promoOrdersRequest;
   fetch('/api/promo/orders', {
@@ -11650,6 +11657,7 @@ function promoLoadOrders(){
   .then(function(data){
     if (request !== promoOrdersRequest) return;
     if (data.error) throw new Error(data.error);
+    promoOrdersLoadedAt = Date.now();
     var orders = data.orders || [];
     box.innerHTML = orders.length
       ? orders.map(promoOrderCard).join('')
