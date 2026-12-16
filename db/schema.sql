@@ -193,6 +193,24 @@ CREATE TABLE tracking_links (
   created_at INTEGER NOT NULL
 );
 
+CREATE TABLE promo_orders (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  telegram_id INTEGER NOT NULL,
+  type TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending',
+  title TEXT NOT NULL,
+  description TEXT,
+  link TEXT,
+  executions INTEGER,
+  price REAL NOT NULL,
+  paid_locked REAL NOT NULL DEFAULT 0,
+  task_id INTEGER,
+  reason TEXT,
+  admin_message_id INTEGER,
+  created_at INTEGER NOT NULL,
+  resolved_at INTEGER
+);
+
 CREATE TABLE leaderboard_payouts (
   week_key TEXT PRIMARY KEY,
   paid_at INTEGER NOT NULL,
@@ -203,6 +221,9 @@ CREATE TABLE leaderboard_payouts (
 
 CREATE INDEX idx_admin_tasks_section ON admin_tasks(section, is_active, display_order);
 CREATE INDEX idx_deposits_telegram_id ON deposits(telegram_id);
+CREATE INDEX idx_promo_orders_status ON promo_orders(status, id);
+CREATE INDEX idx_promo_orders_task ON promo_orders(task_id) WHERE task_id IS NOT NULL;
+CREATE INDEX idx_promo_orders_user ON promo_orders(telegram_id, status);
 CREATE INDEX idx_referral_commission_log_telegram_id ON referral_commission_log(telegram_id, created_at DESC);
 CREATE INDEX idx_referrals_referrer_active ON referrals(referrer_id, is_active DESC, invited_at DESC);
 CREATE INDEX idx_user_pets_boost ON user_pets(pet_id, daily_boost_days);
