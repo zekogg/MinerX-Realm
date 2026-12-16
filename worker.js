@@ -4770,10 +4770,6 @@ function validateBroadcastButtons(list) {
     const text = b && typeof b.text === "string" ? b.text.trim() : "";
     const length = Array.from(text).length;
     if (!length || length > BROADCAST_BUTTON_TEXT_MAX) return { error: "invalid_button_text" };
-    if (b.type === "app") {
-      buttons.push({ type: "app", text });
-      continue;
-    }
     const url = typeof b.url === "string" ? b.url.trim() : "";
     let parsed = null;
     try { parsed = new URL(url); } catch (e) { parsed = null; }
@@ -4853,7 +4849,7 @@ async function handleBroadcastCommand(message, env) {
   const excerpt = Array.from(firstLine).slice(0, 60).join("") + (Array.from(firstLine).length > 60 ? "…" : "");
   const saved = await stub.fetch("https://broadcast/draft", {
     method: "POST",
-    body: JSON.stringify({ chatId: ADMIN_TELEGRAM_ID, messageId: src.message_id, kind, excerpt, length: body.length })
+    body: JSON.stringify({ chatId: ADMIN_TELEGRAM_ID, messageId: src.message_id, kind, excerpt })
   }).then((r) => r.json()).catch(() => null);
   if (!saved || !saved.ok) {
     await reply(saved && saved.error === "running"
@@ -4933,11 +4929,11 @@ export class BroadcastSender {
       ok: true,
       now,
       draft: draft ? {
-        kind: draft.kind, excerpt: draft.excerpt, length: draft.length, saved_at: draft.savedAt,
+        kind: draft.kind, excerpt: draft.excerpt,
         buttons: draft.buttons || [], silent: !!draft.silent, previewed: !!draft.previewed
       } : null,
       run: run ? {
-        seq: run.seq || null,
+        seq: run.seq,
         status: this.isStalled(run, now) ? "stalled" : run.status,
         waiting_until: run.status === "running" && run.waitingUntil > now ? run.waitingUntil : null,
         pause_reason: run.pauseReason || null,
@@ -4945,11 +4941,9 @@ export class BroadcastSender {
         processed: run.sent + run.blocked + run.failed + run.uncertain,
         sent: run.sent, blocked: run.blocked, failed: run.failed, uncertain: run.uncertain, skipped: run.skipped,
         rate: run.rate,
-        started_at: run.startedAt,
         active_ms: this.activeMs(run, now),
         last_activity_at: run.lastActivityAt
-      } : null,
-      last_started_at: this.st.lastStartedAt || null
+      } : null
     };
   }
   async fetch(request) {
@@ -4968,8 +4962,8 @@ export class BroadcastSender {
       if (sending) return jsonResponse({ error: "running" }, 409);
       const prev = st.draft || {};
       st.draft = {
-        chatId: body.chatId, messageId: body.messageId, kind: body.kind, excerpt: body.excerpt, length: body.length,
-        savedAt: Date.now(), buttons: prev.buttons || [], silent: !!prev.silent, previewed: false
+        chatId: body.chatId, messageId: body.messageId, kind: body.kind, excerpt: body.excerpt,
+        buttons: prev.buttons || [], silent: !!prev.silent, previewed: false
       };
       st.pendingStart = null;
       await this.save();
@@ -5069,7 +5063,6 @@ export class BroadcastSender {
     const run = this.st.run;
     if (!run) return;
     const draft = this.st.draft || {};
-    if (run.seq == null) run.seq = await this.nextSeq(); // a run started before the numbers existed
     const now = Date.now();
     const entry = {
       seq: run.seq, started_at: run.startedAt, finished_at: now, active_ms: this.activeMs(run, now),
@@ -5223,7 +5216,7 @@ export class BroadcastSender {
       await this.save();
       await this.state.storage.setAlarm(run.nextRunAt);
       if (stop.wait >= BROADCAST_429_NOTIFY_MS) {
-        await this.notify(`⏳ ${run.seq ? `#${run.seq} ` : ""}Broadcast: Telegram asked the bot to wait ${broadcastDuration(stop.wait)}. It goes on by itself after it.`);
+        await this.notify(`⏳ #${run.seq} Broadcast: Telegram asked the bot to wait ${broadcastDuration(stop.wait)}. It goes on by itself after it.`);
       }
       return;
     }
@@ -5245,7 +5238,7 @@ export class BroadcastSender {
     run.inGroup = 0;
     await this.save();
     await this.state.storage.deleteAlarm();
-    await this.notify(`⏸ ${run.seq ? `#${run.seq} ` : ""}Broadcast paused: ${reason}\n\nOpen the Admin Panel → 📢 Broadcast to resume or cancel it.`);
+    await this.notify(`⏸ #${run.seq} Broadcast paused: ${reason}\n\nOpen the Admin Panel → 📢 Broadcast to resume or cancel it.`);
   }
 }
 
