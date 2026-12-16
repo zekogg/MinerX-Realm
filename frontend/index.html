@@ -1935,21 +1935,32 @@ img[alt="Penguin"].mystery-box__pick-art{ transform:scale(1.45); }
   backdrop-filter:blur(var(--glass-blur));
   -webkit-backdrop-filter:blur(var(--glass-blur));
 }
-/* the Advertise card in Special: a solid purple gradient (no glass), its icon a tile like the Check in icons */
-#special-advertise-card{
-  margin-bottom:calc(14px * var(--s)); cursor:pointer;
+/* the Tasks title and, beside it, the Advertise card (a small purple pill, no glass; its icon a tile like the Check in
+   icons). The row keeps the title's own spacing */
+.tasks-head{
+  display:flex; align-items:center; justify-content:space-between; gap:calc(12px * var(--s));
+  margin:calc(10px * var(--s)) calc(2px * var(--s)) calc(16px * var(--s));
+}
+.tasks-head .page-title{ margin:0; flex-shrink:0; }
+#tasks-advertise-card{
+  min-width:0; gap:calc(8px * var(--s)); cursor:pointer;
+  padding:calc(5px * var(--s)) calc(8px * var(--s)) calc(5px * var(--s)) calc(5px * var(--s));
+  border-radius:calc(13px * var(--s));
   background:linear-gradient(135deg, #8b5cf6, #5b34c4 55%, #3d2290);
   border:1px solid rgba(240,216,120,.55);
   backdrop-filter:none; -webkit-backdrop-filter:none;
-  box-shadow:0 calc(6px * var(--s)) calc(16px * var(--s)) rgba(61,34,144,.45);
+  box-shadow:0 calc(5px * var(--s)) calc(14px * var(--s)) rgba(61,34,144,.45);
 }
-#special-advertise-card .add-task-card__icon{
-  width:calc(34px * var(--s)); height:calc(34px * var(--s)); border-radius:calc(10px * var(--s));
+#tasks-advertise-card .add-task-card__icon{
+  width:calc(28px * var(--s)); height:calc(28px * var(--s)); border-radius:calc(9px * var(--s));
   background:linear-gradient(145deg, #ffb357, #f07a2a);
 }
-#special-advertise-card .add-task-card__icon svg{ width:calc(20px * var(--s)); height:calc(20px * var(--s)); }
-#special-advertise-card .add-task-card__sub{ color:#e6dcff; }
-#special-advertise-card .add-task-card__title{ background:linear-gradient(90deg, #fff3cf, #f0d878 60%, #ffe9b8); -webkit-background-clip:text; background-clip:text; }
+#tasks-advertise-card .add-task-card__icon svg{ width:calc(17px * var(--s)); height:calc(17px * var(--s)); }
+#tasks-advertise-card .add-task-card__title{
+  font-size:calc(13px * var(--s)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  background:linear-gradient(90deg, #fff3cf, #f0d878 60%, #ffe9b8); -webkit-background-clip:text; background-clip:text;
+}
+#tasks-advertise-card .add-task-card__link{ width:calc(16px * var(--s)); height:calc(16px * var(--s)); }
 #partner-tasks-empty{ margin-top:calc(14px * var(--s)); }
 .add-task-card__icon{
   width:calc(26px * var(--s)); height:calc(26px * var(--s)); border-radius:calc(8px * var(--s)); flex-shrink:0;
@@ -4788,7 +4799,16 @@ body.reduce-motion .firefly{
 
     <!-- Tasks Page -->
     <section class="page" id="page-tasks">
-      <div class="page-title">Tasks</div>
+      <div class="tasks-head">
+        <div class="page-title">Tasks</div>
+        <div class="add-task-card" id="tasks-advertise-card" onclick="openPromoPage()" data-no-i18n>
+          <span class="add-task-card__icon checkin-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="9" width="3.5" height="6" rx="1"/><path d="M6 9l8-4.5v15L6 15z"/><path d="M8.5 16l1.5 4"/><path d="M17 9.8a3 3 0 0 1 0 4.4"/><path d="M19.4 7.6a6.2 6.2 0 0 1 0 8.8"/></svg></span>
+          <div class="add-task-card__body">
+            <div class="add-task-card__title">Advertise with us</div>
+          </div>
+          <svg class="add-task-card__link" viewBox="0 0 24 24" fill="none" stroke="#f0d878" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+        </div>
+      </div>
 
       <!-- Promo Code & Daily Combo -->
       <div class="tasks-top-grid">
@@ -5035,14 +5055,6 @@ body.reduce-motion .firefly{
 
       <!-- Special Tab -->
       <div class="task-panel" id="task-panel-special">
-        <div class="add-task-card" id="special-advertise-card" onclick="openPromoPage()" data-no-i18n>
-          <span class="add-task-card__icon checkin-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="9" width="3.5" height="6" rx="1"/><path d="M6 9l8-4.5v15L6 15z"/><path d="M8.5 16l1.5 4"/><path d="M17 9.8a3 3 0 0 1 0 4.4"/><path d="M19.4 7.6a6.2 6.2 0 0 1 0 8.8"/></svg></span>
-          <div class="add-task-card__body">
-            <div class="add-task-card__title">Advertise with us</div>
-            <div class="add-task-card__sub">Your channel or bot in front of MinerXRealm players</div>
-          </div>
-          <svg class="add-task-card__link" viewBox="0 0 24 24" fill="none" stroke="#f0d878" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
-        </div>
         <div class="ad-tasks-grid" id="special-tasks-list"></div>
       </div>
 
