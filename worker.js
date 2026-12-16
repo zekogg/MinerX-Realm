@@ -117,7 +117,7 @@ const FRIEND_MILESTONES = [
 ];
 
 // Check-in config
-const CHECKIN_TASK_REWARDS = { 1: 10, 2: 10, 3: 20, 4: 20, 5: 5, 6: 5 };
+const CHECKIN_TASK_REWARDS = { 1: 5, 2: 5, 3: 20, 4: 20, 5: 5, 6: 5 };
 const CHECKIN_NEWS_CHANNEL = "@MinerXRealmNews";
 const CHECKIN_PARTNER_CHANNEL = "@XTreasuryX";
 const CHECKIN_NEXTCRYPTO_CHANNEL = "@NextCryptoEarn";

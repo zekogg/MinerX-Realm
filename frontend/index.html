@@ -280,7 +280,13 @@ function i18nClearlyShorter(el, cs){
   if (up){ en = en.toUpperCase(); tr = tr.toUpperCase(); }
   return i18nCanvas.measureText(tr).width <= i18nCanvas.measureText(en).width * 0.97;
 }
-function i18nBox(el){ var r = el.getBoundingClientRect(); return { w: r.width, h: r.height, sw: el.scrollWidth, cw: el.clientWidth }; }
+// grow: the text may be wider than in English (a page marked data-i18n-grow has room for it), so its parent's
+// overflow is read too
+function i18nBox(el, grow){
+  var r = el.getBoundingClientRect(), b = { w: r.width, h: r.height, sw: el.scrollWidth, cw: el.clientWidth };
+  if (grow && el.parentElement) b.po = el.parentElement.scrollWidth - el.parentElement.clientWidth;
+  return b;
+}
 // restores the element's own inline sizes (some elements carry an inline font-size in the page itself)
 function i18nFitReset(el){
   var o = el.__i18nOrigStyle || ['', '', ''];
@@ -359,9 +365,9 @@ function i18nLineBox(el){
 function i18nMeasureBatch(plans){
   var items = plans.map(function(p){
     var html = p.el.__i18nHtmlSrc !== undefined;
-    return { p: p, box: i18nLineBox(p.el), html: html, scope: html ? p.el : i18nFitScope(p.el) };
+    return { p: p, box: i18nLineBox(p.el), html: html, scope: html ? p.el : i18nFitScope(p.el), grow: !!p.el.closest('[data-i18n-grow]') };
   });
-  items.forEach(function(it){ it.tr = i18nBox(it.box); });
+  items.forEach(function(it){ it.tr = i18nBox(it.box, it.grow); });
   var shrunk = [];
   items.forEach(function(it){
     if (it.html || it.scope === it.p.el) return;
@@ -373,7 +379,7 @@ function i18nMeasureBatch(plans){
     });
   });
   items.forEach(function(it){ if (it.html) it.p.el.innerHTML = it.p.el.__i18nHtmlSrc; else i18nSetSources(it.scope, true); });
-  items.forEach(function(it){ it.en = i18nBox(it.box); });
+  items.forEach(function(it){ it.en = i18nBox(it.box, it.grow); });
   items.forEach(function(it){ if (it.html) it.p.el.innerHTML = it.p.el.__i18nHtmlOut; else i18nSetSources(it.scope, false); });
   shrunk.forEach(function(s){ s[0].__i18nHeld = false; s[0].__i18nFitRatio = s[1]; s[0].style.fontSize = s[2]; s[0].style.lineHeight = s[3]; s[0].style.verticalAlign = s[4]; });
   return items;
@@ -385,7 +391,10 @@ function i18nFitMeasure(items){
   var work = [];
   items.forEach(function(m){
     var el = m.p.el, cs = m.p.cs, en = m.en;
-    m.fits = function(b){ return b.w <= en.w + 0.5 && b.h <= en.h + 0.5 && b.sw <= Math.max(b.cw, en.sw) + 0.5; };
+    // a text that may grow only has to keep its height and fit in its box and its parent
+    m.fits = m.grow
+      ? function(b){ return b.h <= en.h + 0.5 && b.sw <= Math.max(b.cw, en.sw) + 0.5 && b.po <= Math.max(0, en.po) + 0.5; }
+      : function(b){ return b.w <= en.w + 0.5 && b.h <= en.h + 0.5 && b.sw <= Math.max(b.cw, en.sw) + 0.5; };
     if (m.fits(m.tr)) return;
     m.base = parseFloat(cs.fontSize);
     // keep the English line height so the element's height never changes; only the letters get smaller
@@ -407,14 +416,14 @@ function i18nFitMeasure(items){
   };
   // first step: the smallest allowed size (a text that does not fit even then stays at it)
   work.forEach(function(m){ set(m, m.lo); });
-  work.forEach(function(m){ m.ok = m.fits(i18nBox(m.box)); });
+  work.forEach(function(m){ m.ok = m.fits(i18nBox(m.box, m.grow)); });
   work = work.filter(function(m){ if (!m.ok) m.p.el.__i18nOverflow = true; return m.ok; });
   // then halve the range until every text has the biggest size that fits
   while (work.length){
     var active = work.filter(function(m){ return m.hi - m.lo > 0.015; });
     if (!active.length) break;
     active.forEach(function(m){ m.mid = (m.lo + m.hi) / 2; set(m, m.mid); });
-    active.forEach(function(m){ if (m.fits(i18nBox(m.box))) m.lo = m.mid; else m.hi = m.mid; });
+    active.forEach(function(m){ if (m.fits(i18nBox(m.box, m.grow))) m.lo = m.mid; else m.hi = m.mid; });
   }
   work.forEach(function(m){ set(m, m.lo); });
 }
@@ -497,7 +506,10 @@ function i18nSetLanguage(code){
   try{ localStorage.setItem('mx_lang', code); }catch(e){}
   i18n.lang = code;
   document.documentElement.setAttribute('data-lang', code);
-  i18nLoadDict(function(){ i18nBuildIndex(); i18nApplyAll(); });
+  i18nLoadDict(function(){
+    i18nBuildIndex(); i18nApplyAll();
+    if (typeof promoRelocalize === 'function') promoRelocalize();
+  });
 }
 function i18nRenderSelector(){
   var cur = I18N_LANGS.filter(function(l){ return l.code === i18n.lang; })[0] || I18N_LANGS[0];
@@ -1935,8 +1947,8 @@ img[alt="Penguin"].mystery-box__pick-art{ transform:scale(1.45); }
   backdrop-filter:blur(var(--glass-blur));
   -webkit-backdrop-filter:blur(var(--glass-blur));
 }
-/* the Tasks title and, beside it, the Advertise card (a small purple pill, no glass; its icon a tile like the Check in
-   icons). The row keeps the title's own spacing */
+/* the Tasks title and, beside it, the Advertise card (a purple card filling the rest of the row, no glass; its icon a
+   tile like the Check in icons). The cards below sit a little lower */
 .tasks-head{
   display:flex; align-items:center; gap:calc(26px * var(--s));
   margin:calc(10px * var(--s)) calc(2px * var(--s)) calc(16px * var(--s));
@@ -1977,7 +1989,7 @@ img[alt="Penguin"].mystery-box__pick-art{ transform:scale(1.45); }
 }
 .add-task-card__sub{ font-size:calc(10.5px * var(--s)); color:var(--ink-faint); margin-top:calc(2px * var(--s)); line-height:1.4; }
 .add-task-card__link{ width:calc(20px * var(--s)); height:calc(20px * var(--s)); flex-shrink:0; }
-/* Promotion: the Advertise card in Special opens this page (Add / My Orders), shown like the other pages */
+/* Promotion: the Advertise card beside the Tasks title opens this page (Add / My Orders), shown like the other pages */
 #page-promo{
   /* the page's secondary text in a neutral silver gray instead of the app's dim beige */
   --ink-dim:#c9c6d4; --ink-faint:#9a96a8;
@@ -1990,6 +2002,8 @@ img[alt="Penguin"].mystery-box__pick-art{ transform:scale(1.45); }
 /* the fireflies drift over every page: hidden on this one */
 body:has(#page-promo.is-active) .fireflies{ display:none; }
 #page-promo .task-tab, #page-promo .pm-card, #page-promo .pm-type, #page-promo .pm-back{ backdrop-filter:none; -webkit-backdrop-filter:none; }
+/* Add and My Orders share the row equally, so a longer translation of one does not shrink it */
+#promo-tabs .task-tab{ flex:1 1 0; min-width:0; }
 .pm-head{ display:flex; align-items:center; justify-content:space-between; gap:calc(10px * var(--s)); margin-top:calc(10px * var(--s)); }
 .pm-back{
   display:inline-flex; align-items:center; gap:calc(5px * var(--s));
@@ -2081,6 +2095,9 @@ body:has(#page-promo.is-active) .fireflies{ display:none; }
 .pm-submit:disabled{ opacity:.45; cursor:default; }
 .pm-note{ text-align:center; font-size:calc(10px * var(--s)); color:var(--ink-faint); margin-top:calc(8px * var(--s)); line-height:1.4; }
 .pm-order__top{ display:flex; justify-content:space-between; align-items:center; gap:calc(8px * var(--s)); font-size:calc(10.5px * var(--s)); color:var(--ink-dim); }
+/* the number, type and date take the row's free width, so a longer translated type keeps its size */
+.pm-order__top > span:first-child{ flex:1; min-width:0; }
+.pm-field__head .pm-field__name, .pm-sum-row > span:first-child{ flex:1; min-width:0; }
 .pm-status{ flex-shrink:0; font-size:calc(10px * var(--s)); font-weight:800; border-radius:999px; padding:calc(3px * var(--s)) calc(9px * var(--s)); }
 .pm-status::before{ content:""; display:inline-block; width:calc(6px * var(--s)); height:calc(6px * var(--s)); border-radius:50%; background:currentColor; margin-right:calc(5px * var(--s)); vertical-align:middle; position:relative; top:calc(-1px * var(--s)); }
 .pm-status.is-review{ background:rgba(240,196,80,.14); color:#f3c95a; }
@@ -4802,7 +4819,7 @@ body.reduce-motion .firefly{
     <section class="page" id="page-tasks">
       <div class="tasks-head">
         <div class="page-title">Tasks</div>
-        <div class="add-task-card" id="tasks-advertise-card" onclick="openPromoPage()" data-no-i18n>
+        <div class="add-task-card" id="tasks-advertise-card" onclick="openPromoPage()">
           <span class="add-task-card__icon checkin-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="9" width="3.5" height="6" rx="1"/><path d="M6 9l8-4.5v15L6 15z"/><path d="M8.5 16l1.5 4"/><path d="M17 9.8a3 3 0 0 1 0 4.4"/><path d="M19.4 7.6a6.2 6.2 0 0 1 0 8.8"/></svg></span>
           <div class="add-task-card__body">
             <div class="add-task-card__title">Advertise with us</div>
@@ -4960,7 +4977,7 @@ body.reduce-motion .firefly{
               <div class="ad-task__title">Join Our News Channel</div>
               <div class="ad-task__meta">
                 <img draggable="false" loading="lazy" src="/Pet%20Coin.webp" alt="Coin" class="icon-coin" style="width:calc(18px * var(--s));height:calc(18px * var(--s));flex-shrink:0;vertical-align:middle;">
-                <span class="ad-task__reward">+10</span>
+                <span class="ad-task__reward">+5</span>
                 <span class="ad-task__avail">Available</span>
               </div>
             </div>
@@ -4977,7 +4994,7 @@ body.reduce-motion .firefly{
               <div class="ad-task__title">Share with Friends</div>
               <div class="ad-task__meta">
                 <img draggable="false" loading="lazy" src="/Pet%20Coin.webp" alt="Coin" class="icon-coin" style="width:calc(18px * var(--s));height:calc(18px * var(--s));flex-shrink:0;vertical-align:middle;">
-                <span class="ad-task__reward">+10</span>
+                <span class="ad-task__reward">+5</span>
                 <span class="ad-task__avail">Available</span>
               </div>
             </div>
@@ -5073,9 +5090,10 @@ body.reduce-motion .firefly{
       </div>
     </section>
 
-    <!-- Promotion page (the Advertise card in Tasks → Special): order a Special task, and the user's orders. A page
+    <!-- Promotion page (the Advertise card beside the Tasks title): order a Special task, a channel post or a bot
+         broadcast, and the user's orders. A page
          like the others, between the top bar and the bottom bar; Tasks stays lit in the bottom bar -->
-    <section class="page" id="page-promo" data-no-i18n>
+    <section class="page" id="page-promo" data-i18n-grow>
       <div class="pm-head">
         <button class="pm-back" onclick="closePromoPage()"><svg viewBox="0 0 24 24" fill="none" stroke="#f0d878" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>Back</button>
         <div class="pm-title">Promotion</div>
@@ -5177,7 +5195,7 @@ body.reduce-motion .firefly{
               <span class="pm-channel__icon checkin-icon checkin-icon--news"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22 11 13 2 9z"/></svg></span>
               <div class="pm-channel__body">
                 <div class="pm-channel__kind">Telegram channel</div>
-                <button type="button" class="pm-channel__name" onclick="promoOpenChannel()">MinerXRealm News<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button>
+                <button type="button" class="pm-channel__name" onclick="promoOpenChannel()" data-no-i18n>MinerXRealm News<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button>
               </div>
               <div class="pm-channel__count" id="promo-channel-count" hidden><b id="promo-channel-subs">0</b><span>subscribers</span></div>
             </div>
@@ -5223,17 +5241,17 @@ body.reduce-motion .firefly{
             <div class="pm-tgpost__bubble">
               <img class="pm-tgpost__img" id="promo-pv-img" alt="" hidden>
               <div class="pm-tgpost__body">
-                <div class="pm-tgpost__title" id="promo-pv-title"></div>
-                <div class="pm-tgpost__text" id="promo-pv-text"></div>
-                <div class="pm-tgpost__tag">#ad</div>
+                <div class="pm-tgpost__title" id="promo-pv-title" data-no-i18n></div>
+                <div class="pm-tgpost__text" id="promo-pv-text" data-no-i18n></div>
+                <div class="pm-tgpost__tag" data-no-i18n>#ad</div>
               </div>
             </div>
-            <div class="pm-tgpost__btn" id="promo-pv-btn" hidden><span id="promo-pv-btn-text"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></div>
+            <div class="pm-tgpost__btn" id="promo-pv-btn" hidden><span id="promo-pv-btn-text" data-no-i18n></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></div>
           </div>
 
           <div class="pm-card pm-card--gap">
             <div class="pm-summary pm-summary--plain">
-              <div class="pm-sum-row"><span>Published in</span><b>MinerXRealm News</b></div>
+              <div class="pm-sum-row"><span>Published in</span><b data-no-i18n>MinerXRealm News</b></div>
               <div class="pm-sum-row is-total"><span>Total</span><b>500,000 coins</b></div>
             </div>
             <button class="pm-submit" id="promo-post-submit" onclick="promoSubmitPost()" disabled>Pay &amp; Submit</button>
@@ -5250,7 +5268,7 @@ body.reduce-motion .firefly{
               <span class="pm-channel__icon checkin-icon checkin-icon--partner"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="9" width="3.5" height="6" rx="1"/><path d="M6 9l8-4.5v15L6 15z"/><path d="M8.5 16l1.5 4"/><path d="M17 9.8a3 3 0 0 1 0 4.4"/><path d="M19.4 7.6a6.2 6.2 0 0 1 0 8.8"/></svg></span>
               <div class="pm-channel__body">
                 <div class="pm-channel__kind">Telegram bot</div>
-                <div class="pm-channel__name" style="cursor:default;">@MinerXRealmBot</div>
+                <div class="pm-channel__name" style="cursor:default;" data-no-i18n>@MinerXRealmBot</div>
               </div>
             </div>
           </div>
@@ -5277,12 +5295,12 @@ body.reduce-motion .firefly{
           <div class="pm-tgpost">
             <div class="pm-tgpost__bubble">
               <div class="pm-tgpost__body">
-                <div class="pm-tgpost__title" id="promo-bcpv-title"></div>
-                <div class="pm-tgpost__text" id="promo-bcpv-text"></div>
-                <div class="pm-tgpost__tag">#ad</div>
+                <div class="pm-tgpost__title" id="promo-bcpv-title" data-no-i18n></div>
+                <div class="pm-tgpost__text" id="promo-bcpv-text" data-no-i18n></div>
+                <div class="pm-tgpost__tag" data-no-i18n>#ad</div>
               </div>
             </div>
-            <div class="pm-tgpost__btn" id="promo-bcpv-btn" hidden><span id="promo-bcpv-btn-text"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></div>
+            <div class="pm-tgpost__btn" id="promo-bcpv-btn" hidden><span id="promo-bcpv-btn-text" data-no-i18n></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></div>
           </div>
 
           <div class="pm-card pm-card--gap">
@@ -10337,7 +10355,7 @@ function runAdGateFailed(onFail, message){
 // Check-in
 var checkinState = {
   claimedToday: { 1: false, 2: false, 3: false, 4: false, 5: false, 6: false },
-  rewards: { 1: 10, 2: 10, 3: 20, 4: 20, 5: 5, 6: 5 },
+  rewards: { 1: 5, 2: 5, 3: 20, 4: 20, 5: 5, 6: 5 },
   ready: { 1: false, 2: false, 3: false, 4: false, 5: false, 6: false },
   busy: { 1: false, 2: false, 3: false, 4: false, 5: false, 6: false }
 };
@@ -11230,8 +11248,8 @@ var DEPOSIT_POLL_AFTER_CHECK_MS = 2000;
 var DEPOSIT_POLL_CHECK_RUNNING_MS = 4000;
 var DEPOSIT_POLL_MAX_WAIT_MS = 17000;
 var DEPOSIT_POLL_LIMIT_MS = 3 * 60 * 1000;
-// Promotion (the Advertise card in Tasks → Special): a user pays coins for a task of their own in Special. The
-// prices and limits match the server's, which checks every one of them again
+// Promotion (the Advertise card beside the Tasks title): a user pays coins for a task of their own in Special, a post
+// in the news channel or a bot broadcast. The prices and limits match the server's, which checks every one of them again
 var PROMO_TASK_PRICE_PER_100 = 50000;
 var PROMO_TASK_MIN_EXECUTIONS = 100;
 var PROMO_TASK_MAX_EXECUTIONS = 100000;
@@ -11270,7 +11288,7 @@ function openPromoPage(){
   promoShowPage('page-promo');
   document.getElementById('page-promo').scrollTop = 0;
 }
-// Back returns to Tasks (still on Special); a tap on the bottom bar leaves the page like any other page
+// Back returns to Tasks; a tap on the bottom bar leaves the page like any other page
 function closePromoPage(){
   if (document.getElementById('page-promo').classList.contains('is-active')) promoShowPage('page-tasks');
 }
@@ -11512,10 +11530,10 @@ function promoUpdatePostForm(){
   if (promoPostImage && pvImg.getAttribute('src') !== promoPostImage.url) pvImg.src = promoPostImage.url;
   if (!promoPostImage) pvImg.removeAttribute('src');
   var pvTitle = document.getElementById('promo-pv-title');
-  pvTitle.textContent = post.title || 'Your title';
+  pvTitle.textContent = post.title || t('Your title');
   pvTitle.classList.toggle('is-placeholder', !post.title);
   var pvText = document.getElementById('promo-pv-text');
-  pvText.textContent = post.text || 'Your text';
+  pvText.textContent = post.text || t('Your text');
   pvText.classList.toggle('is-placeholder', !post.text);
   document.getElementById('promo-pv-btn').hidden = !(post.button_text && linkOk);
   document.getElementById('promo-pv-btn-text').textContent = post.button_text;
@@ -11530,10 +11548,10 @@ function promoUpdateBroadcastForm(){
   var msg = promoMessageFields('promo-bc', 'broadcast');
   var checks = promoMessageChecks('promo-bc', msg, PROMO_BROADCAST_TEXT_MAX, 'A button under the message that opens your link');
   var pvTitle = document.getElementById('promo-bcpv-title');
-  pvTitle.textContent = msg.title || 'Your title';
+  pvTitle.textContent = msg.title || t('Your title');
   pvTitle.classList.toggle('is-placeholder', !msg.title);
   var pvText = document.getElementById('promo-bcpv-text');
-  pvText.textContent = msg.text || 'Your text';
+  pvText.textContent = msg.text || t('Your text');
   pvText.classList.toggle('is-placeholder', !msg.text);
   document.getElementById('promo-bcpv-btn').hidden = !(msg.button_text && checks.linkOk);
   document.getElementById('promo-bcpv-btn-text').textContent = msg.button_text;
@@ -11547,12 +11565,12 @@ function promoSubmitBroadcast(){
   if (promoSubmitBusy) return;
   var initData = getTelegramInitData();
   if (!initData){
-    alert('Open this app from Telegram to place an order.');
+    alert(t('Open this app from Telegram to place an order.'));
     return;
   }
   var msg = promoMessageFields('promo-bc', 'broadcast');
-  var question = 'Pay ' + promoNumber(PROMO_BROADCAST_PRICE) + ' coins to send this message to all players?\n\n' +
-    'The admin reviews your message. If it is rejected, the coins come back to you.';
+  var question = t('Pay ' + promoNumber(PROMO_BROADCAST_PRICE) + ' coins to send this message to all players?') + '\n\n' +
+    t('The admin reviews your message. If it is rejected, the coins come back to you.');
   var tg = window.Telegram && window.Telegram.WebApp;
   if (tg && tg.showConfirm && tg.isVersionAtLeast && tg.isVersionAtLeast('6.2')){
     tg.showConfirm(question, function(yes){ if (yes) promoSendOrder(initData, msg); });
@@ -11564,12 +11582,12 @@ function promoSubmitPost(){
   if (promoSubmitBusy) return;
   var initData = getTelegramInitData();
   if (!initData){
-    alert('Open this app from Telegram to place an order.');
+    alert(t('Open this app from Telegram to place an order.'));
     return;
   }
   var post = promoPostFields();
-  var question = 'Pay ' + promoNumber(PROMO_POST_PRICE) + ' coins to publish this post in MinerXRealm News?\n\n' +
-    'The admin reviews your post. If it is rejected, the coins come back to you.';
+  var question = t('Pay ' + promoNumber(PROMO_POST_PRICE) + ' coins to publish this post in MinerXRealm News?') + '\n\n' +
+    t('The admin reviews your post. If it is rejected, the coins come back to you.');
   var image = promoPostImage ? promoPostImage.blob : null;
   var tg = window.Telegram && window.Telegram.WebApp;
   if (tg && tg.showConfirm && tg.isVersionAtLeast && tg.isVersionAtLeast('6.2')){
@@ -11582,7 +11600,7 @@ function promoSubmitTask(){
   if (promoSubmitBusy) return;
   var initData = getTelegramInitData();
   if (!initData){
-    alert('Open this app from Telegram to place an order.');
+    alert(t('Open this app from Telegram to place an order.'));
     return;
   }
   var order = {
@@ -11593,8 +11611,8 @@ function promoSubmitTask(){
     executions: promoExecutions()
   };
   var price = Math.round(order.executions * PROMO_TASK_PRICE_PER_100 / 100);
-  var question = 'Pay ' + promoNumber(price) + ' coins for ' + promoNumber(order.executions) + ' executions?\n\n' +
-    'The admin reviews your order. If it is rejected, the coins come back to you.';
+  var question = t('Pay ' + promoNumber(price) + ' coins for ' + promoNumber(order.executions) + ' executions?') + '\n\n' +
+    t('The admin reviews your order. If it is rejected, the coins come back to you.');
   var tg = window.Telegram && window.Telegram.WebApp;
   if (tg && tg.showConfirm && tg.isVersionAtLeast && tg.isVersionAtLeast('6.2')){
     tg.showConfirm(question, function(yes){ if (yes) promoSendOrder(initData, order); });
@@ -11693,6 +11711,28 @@ function promoLoadOrders(){
     if (!box.querySelector('.pm-order')) box.innerHTML = '<div class="pm-empty">Could not load your orders. Try again.</div>';
   });
 }
+// an order's status: its own words in every language ("Active" elsewhere in the app means an active friend)
+function promoStatusText(state){
+  var en = PROMO_STATE_LABEL[state];
+  var tr = i18nTranslate('Order status: ' + en);
+  return tr === null ? en : tr;
+}
+// an order's date in the app's language (Gregorian calendar, Latin digits); English as before
+function promoOrderDate(ms){
+  var d = new Date(Number(ms)), opts = { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' };
+  if (i18n.lang === 'en') return d.toLocaleDateString('en-US', opts);
+  try{
+    if (Intl.DateTimeFormat.supportedLocalesOf([i18n.lang]).length) return d.toLocaleDateString(i18n.lang + '-u-ca-gregory-nu-latn', opts);
+  }catch(e){}
+  return formatDateDDMMYYYYClient(Number(ms));
+}
+// after the language changes: the texts this page writes itself (previews' placeholders, statuses, dates)
+function promoRelocalize(){
+  promoUpdateForm();
+  var box = document.getElementById('promo-orders');
+  var cached = box && box.querySelector('.pm-order') ? localCacheGet(PROMO_ORDERS_CACHE) : null;
+  if (cached) promoRenderOrders(box, cached);
+}
 function promoRenderOrders(box, orders){
   box.innerHTML = orders.length
     ? orders.map(promoOrderCard).join('')
@@ -11702,25 +11742,25 @@ function promoOrderCard(o){
   if (o.type === 'post') return promoPostOrderCard(o);
   if (o.type === 'broadcast') return promoBroadcastOrderCard(o);
   var state = PROMO_STATE_LABEL[o.state] ? o.state : 'review';
-  var date = new Date(Number(o.created_at)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  var date = promoOrderDate(o.created_at);
   var html =
     '<div class="pm-card pm-order">' +
-      '<div class="pm-order__top"><span>#' + Number(o.id) + ' · Task · ' + date + '</span>' +
-        '<span class="pm-status is-' + state + '">' + PROMO_STATE_LABEL[state] + '</span></div>' +
-      '<div class="pm-order__title">' + escapeHtmlClient(o.title) + '</div>' +
-      (o.description ? '<div class="pm-order__desc">' + escapeHtmlClient(o.description) + '</div>' : '') +
-      '<div class="pm-order__link">' + escapeHtmlClient(o.link || '') + '</div>';
+      '<div class="pm-order__top"><span>#' + Number(o.id) + ' · <span>Task</span> · <span data-no-i18n>' + date + '</span></span>' +
+        '<span class="pm-status is-' + state + '" data-no-i18n>' + promoStatusText(state) + '</span></div>' +
+      '<div class="pm-order__title" data-no-i18n>' + escapeHtmlClient(o.title) + '</div>' +
+      (o.description ? '<div class="pm-order__desc" data-no-i18n>' + escapeHtmlClient(o.description) + '</div>' : '') +
+      '<div class="pm-order__link" data-no-i18n>' + escapeHtmlClient(o.link || '') + '</div>';
   if (state === 'active' || state === 'completed'){
     var pct = o.executions ? Math.min(100, (Number(o.done) || 0) / o.executions * 100) : 0;
     html += '<div class="pm-progress"><i style="width:' + pct.toFixed(1) + '%"></i></div>' +
-      '<div class="pm-order__meta"><span><b>' + promoNumber(o.done) + '</b> / ' + promoNumber(o.executions) + ' executions</span>' +
+      '<div class="pm-order__meta"><span data-i18n-html><b>' + promoNumber(o.done) + '</b> / ' + promoNumber(o.executions) + ' executions</span>' +
       '<span>' + promoNumber(o.price) + ' coins</span></div>';
   } else {
-    html += '<div class="pm-order__meta"><span><b>' + promoNumber(o.executions) + '</b> executions</span>' +
+    html += '<div class="pm-order__meta"><span data-i18n-html><b>' + promoNumber(o.executions) + '</b> executions</span>' +
       '<span>' + promoNumber(o.price) + ' coins</span></div>';
   }
   if (state === 'rejected'){
-    html += '<div class="pm-order__reason">' + (o.reason ? 'Reason: ' + escapeHtmlClient(o.reason) + '<br>' : '') +
+    html += '<div class="pm-order__reason">' + (o.reason ? 'Reason: <span data-no-i18n>' + escapeHtmlClient(o.reason) + '</span><br>' : '') +
       promoNumber(o.price) + ' coins were refunded to your balance.</div>';
   }
   return html + '</div>';
@@ -11728,25 +11768,25 @@ function promoOrderCard(o){
 // a channel post in My Orders: its small image, title, the start of its text and its button; View post once published
 function promoPostOrderCard(o){
   var state = o.state === 'published' || o.state === 'rejected' ? o.state : 'review';
-  var date = new Date(Number(o.created_at)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  var date = promoOrderDate(o.created_at);
   var image = /^\/api\/promo\/image\//.test(o.image_url || '') ? '<img loading="lazy" src="' + escapeHtmlClient(o.image_url) + '" alt="">' : '';
   var html =
     '<div class="pm-card pm-order">' +
-      '<div class="pm-order__top"><span>#' + Number(o.id) + ' · Channel post · ' + date + '</span>' +
-        '<span class="pm-status is-' + state + '">' + PROMO_STATE_LABEL[state] + '</span></div>' +
+      '<div class="pm-order__top"><span>#' + Number(o.id) + ' · <span>Channel post</span> · <span data-no-i18n>' + date + '</span></span>' +
+        '<span class="pm-status is-' + state + '" data-no-i18n>' + promoStatusText(state) + '</span></div>' +
       '<div class="pm-order__post">' + image +
         '<div class="pm-order__post-body">' +
-          '<div class="pm-order__title">' + escapeHtmlClient(o.title) + '</div>' +
-          '<div class="pm-order__desc pm-order__clamp">' + escapeHtmlClient(o.description || '') + '</div>' +
-          (o.button_text ? '<div class="pm-order__btn">Button: ' + escapeHtmlClient(o.button_text) + '</div>' : '') +
+          '<div class="pm-order__title" data-no-i18n>' + escapeHtmlClient(o.title) + '</div>' +
+          '<div class="pm-order__desc pm-order__clamp" data-no-i18n>' + escapeHtmlClient(o.description || '') + '</div>' +
+          (o.button_text ? '<div class="pm-order__btn">Button: <span data-no-i18n>' + escapeHtmlClient(o.button_text) + '</span></div>' : '') +
         '</div>' +
       '</div>' +
-      '<div class="pm-order__meta"><span>MinerXRealm News</span><span>' + promoNumber(o.price) + ' coins</span></div>';
+      '<div class="pm-order__meta"><span data-no-i18n>MinerXRealm News</span><span>' + promoNumber(o.price) + ' coins</span></div>';
   if (state === 'published' && /^https:\/\/t\.me\/MinerXRealmNews\/\d+$/.test(o.post_url || '')){
     html += '<button class="pm-view-post" onclick="promoOpenPost(\'' + o.post_url + '\')">View post</button>';
   }
   if (state === 'rejected'){
-    html += '<div class="pm-order__reason">' + (o.reason ? 'Reason: ' + escapeHtmlClient(o.reason) + '<br>' : '') +
+    html += '<div class="pm-order__reason">' + (o.reason ? 'Reason: <span data-no-i18n>' + escapeHtmlClient(o.reason) + '</span><br>' : '') +
       promoNumber(o.price) + ' coins were refunded to your balance.</div>';
   }
   return html + '</div>';
@@ -11754,20 +11794,20 @@ function promoPostOrderCard(o){
 // a bot broadcast in My Orders: its title, the start of its text and its button; the players it reached once sent
 function promoBroadcastOrderCard(o){
   var state = ['approved', 'sending', 'sent', 'rejected'].indexOf(o.state) >= 0 ? o.state : 'review';
-  var date = new Date(Number(o.created_at)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  var date = promoOrderDate(o.created_at);
   var html =
     '<div class="pm-card pm-order">' +
-      '<div class="pm-order__top"><span>#' + Number(o.id) + ' · Bot broadcast · ' + date + '</span>' +
-        '<span class="pm-status is-' + state + '">' + PROMO_STATE_LABEL[state] + '</span></div>' +
-      '<div class="pm-order__title">' + escapeHtmlClient(o.title) + '</div>' +
-      '<div class="pm-order__desc pm-order__clamp">' + escapeHtmlClient(o.description || '') + '</div>' +
-      (o.button_text ? '<div class="pm-order__btn">Button: ' + escapeHtmlClient(o.button_text) + '</div>' : '') +
-      '<div class="pm-order__meta"><span>' + (state === 'sent'
+      '<div class="pm-order__top"><span>#' + Number(o.id) + ' · <span>Bot broadcast</span> · <span data-no-i18n>' + date + '</span></span>' +
+        '<span class="pm-status is-' + state + '" data-no-i18n>' + promoStatusText(state) + '</span></div>' +
+      '<div class="pm-order__title" data-no-i18n>' + escapeHtmlClient(o.title) + '</div>' +
+      '<div class="pm-order__desc pm-order__clamp" data-no-i18n>' + escapeHtmlClient(o.description || '') + '</div>' +
+      (o.button_text ? '<div class="pm-order__btn">Button: <span data-no-i18n>' + escapeHtmlClient(o.button_text) + '</span></div>' : '') +
+      '<div class="pm-order__meta"><span data-i18n-html>' + (state === 'sent'
         ? 'Delivered to <b>' + promoNumber(o.delivered) + '</b> players'
         : state === 'approved' ? 'Waiting to be sent' : 'All players') + '</span>' +
         '<span>' + promoNumber(o.price) + ' coins</span></div>';
   if (state === 'rejected'){
-    html += '<div class="pm-order__reason">' + (o.reason ? 'Reason: ' + escapeHtmlClient(o.reason) + '<br>' : '') +
+    html += '<div class="pm-order__reason">' + (o.reason ? 'Reason: <span data-no-i18n>' + escapeHtmlClient(o.reason) + '</span><br>' : '') +
       promoNumber(o.price) + ' coins were refunded to your balance.</div>';
   }
   return html + '</div>';
