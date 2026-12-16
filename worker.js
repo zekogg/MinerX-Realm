@@ -3198,6 +3198,12 @@ const PROMO_POST_TITLE_MAX = 100;
 const PROMO_POST_TEXT_MAX = 800;
 const PROMO_BUTTON_TEXT_MAX = 20;
 const PROMO_IMAGE_MAX_BYTES = 1024 * 1024;
+// Bot broadcast: a message (a title, the text, "#ad" and an optional link button, no image) the bot sends to every
+// player. Approved, it waits in the admin's Broadcast screen (Paid ads) and is sent from there by BroadcastSender;
+// stopped with Cancel it goes back to approved, and a later send reaches only the players it has not reached yet.
+// 100 + 3500 + 7 characters, under Telegram's 4096 for a message
+const PROMO_BROADCAST_PRICE = 500000;
+const PROMO_BROADCAST_TEXT_MAX = 3500;
 // a post Telegram did not answer for (it may or may not be in the channel) can be approved again after this long
 const PROMO_PUBLISH_RETRY_MS = 2 * 60 * 1000;
 const PROMO_TELEGRAM_TIMEOUT_MS = 15000;
@@ -3241,10 +3247,13 @@ function promoNumber(x) {
   return Math.round(Number(x) || 0).toLocaleString("en-US");
 }
 // what the app shows for an order: review (pending, or a post being published), rejected, and then for a task active
-// (its task is open), completed or ended (the admin deleted the task before it was completed), for a post published
+// (its task is open), completed or ended (the admin deleted the task before it was completed), for a post published,
+// for a broadcast approved (waiting to be sent), sending or sent
 function promoOrderView(o) {
   let state = o.status === "pending" || o.status === "publishing" ? "review" : o.status === "rejected" ? "rejected"
-    : o.type === "post" ? "published" : o.status === "completed" ? "completed" : "active";
+    : o.type === "post" ? "published"
+    : o.type === "broadcast" ? (o.status === "sending" || o.status === "sent" ? o.status : "approved")
+    : o.status === "completed" ? "completed" : "active";
   let done = 0;
   if (state === "completed") done = o.executions || 0;
   if (state === "active") {
@@ -3265,6 +3274,7 @@ function promoOrderView(o) {
     button_text: o.button_text || null,
     button_url: o.button_url || null,
     post_url: o.type === "post" && o.status === "approved" && o.channel_message_id ? promoPostUrl(o.channel_message_id) : null,
+    delivered: o.type === "broadcast" && o.status === "sent" ? (o.delivered || 0) : null,
     image_url: null,
     created_at: o.created_at,
     resolved_at: o.resolved_at || null
@@ -3399,6 +3409,7 @@ const PROMO_ORDER_VIEW_SELECT =
 // the admin's bot message for an order: the task as it shows in Tasks → Special, then the order and who made it
 function buildPromoAdminText(o, name) {
   if (o.type === "post") return buildPromoPostAdminText(o, name);
+  if (o.type === "broadcast") return buildPromoBroadcastAdminText(o, name);
   const status = o.status === "pending" ? "🟡 Under review"
     : o.status === "rejected" ? "❌ Rejected · refunded"
     : o.status === "completed" ? "✅ Approved · completed" : "✅ Approved · live in Special";
@@ -3440,6 +3451,30 @@ function buildPromoPostAdminText(o, name) {
   ];
   if (o.status === "pending") lines.splice(3, 0, "☝️ The post above is exactly how the channel will show it.", "");
   if (o.status === "approved" && o.channel_message_id) lines.push("", `📺 <a href="${promoPostUrl(o.channel_message_id)}">View the post</a>`);
+  if (o.status === "rejected" && o.reason) lines.push("", `📝 Reason: ${escapeHtml(o.reason)}`);
+  return lines.join("\n");
+}
+// a bot broadcast's order: sent as a reply to the message itself, as the players will get it
+function buildPromoBroadcastAdminText(o, name) {
+  const status = o.status === "pending" ? "🟡 Under review"
+    : o.status === "rejected" ? "❌ Rejected · refunded"
+    : o.status === "sending" ? "📤 Sending…"
+    : o.status === "sent" ? "✅ Approved · sent" : "✅ Approved · waiting to be sent";
+  const lines = [
+    `📢 <b>Promo Order #${o.id}</b> · Bot broadcast`,
+    status,
+    "",
+    `<b>${escapeHtml(o.title)}</b>`,
+    o.button_text && o.button_url
+      ? `🔘 Button: <b>${escapeHtml(o.button_text)}</b> → ${escapeHtml(o.button_url)}`
+      : "🔘 No button",
+    "",
+    `💰 Paid: ${promoNumber(o.price)} coins`,
+    `👤 <a href="tg://user?id=${Number(o.telegram_id)}">${escapeHtml(name || "User")}</a> · 🆔 <code>${Number(o.telegram_id)}</code>`
+  ];
+  if (o.status === "pending") lines.splice(3, 0, "☝️ The message above is exactly how the players will get it.", "");
+  if (o.status === "approved") lines.push("", "📤 Send it from the Admin Panel → 📢 Broadcast → Paid ads.");
+  if (o.status === "sent") lines.push("", `📨 Delivered to ${promoNumber(o.delivered)} players`);
   if (o.status === "rejected" && o.reason) lines.push("", `📝 Reason: ${escapeHtml(o.reason)}`);
   return lines.join("\n");
 }
@@ -3488,8 +3523,25 @@ async function approvePromoOrder(env, orderId, messageId) {
   const row = await env.DB.prepare("SELECT type FROM promo_orders WHERE id = ?").bind(orderId).first();
   if (!row) return { error: "order_not_found" };
   if (row.type === "post") return approvePromoPost(env, orderId, messageId);
-  const order = await approvePromoTask(env, orderId, messageId);
+  const order = row.type === "broadcast"
+    ? await approvePromoBroadcast(env, orderId, messageId)
+    : await approvePromoTask(env, orderId, messageId);
   return order ? { order } : { error: "not_pending" };
+}
+// a broadcast: only approved here (once, while pending); the admin sends it later from the Broadcast screen
+async function approvePromoBroadcast(env, orderId, messageId) {
+  const order = await env.DB.prepare(
+    "UPDATE promo_orders SET status = 'approved', resolved_at = ? WHERE id = ? AND status = 'pending' AND type = 'broadcast' RETURNING *"
+  ).bind(Date.now(), orderId).first();
+  if (!order) return null;
+  await Promise.all([
+    refreshPromoAdminCopy(env, order, messageId),
+    sendMessage(env, order.telegram_id, {
+      text: `✅ Promo Order #${order.id} approved\n\nYour message "${order.title}" will be sent to all players soon. You will get a message when it is sent.`,
+      link_preview_options: { is_disabled: true }
+    }).catch(() => null)
+  ]);
+  return order;
 }
 // a post: the order is taken (publishing) only while it is pending, so it is published once however often Approve is
 // pressed; then it is posted in the channel and saved as approved with the post's number. When Telegram refuses, the
@@ -3610,11 +3662,11 @@ function promoUserState(env, telegramId) {
      FROM users WHERE telegram_id = ?`
   ).bind(telegramId, telegramId).first();
 }
-// a channel post's fields, or { error }
-async function promoReadPost(body, imageFile) {
+// a channel post's or a broadcast's fields (textMax: the text's limit), or { error }
+async function promoReadPost(body, imageFile, textMax) {
   const title = promoCleanLine(body.title, PROMO_POST_TITLE_MAX);
   if (!title || title.length > PROMO_POST_TITLE_MAX) return { error: "invalid_title" };
-  const text = promoCleanText(body.text, PROMO_POST_TEXT_MAX);
+  const text = promoCleanText(body.text, textMax);
   if (!text) return { error: "invalid_text" };
   let buttonText = null;
   let buttonUrl = null;
@@ -3639,7 +3691,8 @@ async function promoReadPost(body, imageFile) {
   return { title, text, buttonText, buttonUrl, image };
 }
 
-// /api/promo/create: a task (JSON), or a channel post (multipart/form-data: the fields, and the image as a file)
+// /api/promo/create: a task or a broadcast (JSON), or a channel post (multipart/form-data: the fields, and the image as
+// a file)
 async function handlePromoCreate(request, env, ctx) {
   let body;
   let imageFile = null;
@@ -3685,20 +3738,29 @@ async function handlePromoCreate(request, env, ctx) {
       image_file_id: null, image_thumb_id: null, button_text: null, button_url: null
     };
   } else if (body.type === "post") {
-    const post = await promoReadPost(body, imageFile);
+    const post = await promoReadPost(body, imageFile, PROMO_POST_TEXT_MAX);
     if (post.error) return jsonResponse({ error: post.error }, 400);
     image = post.image;
     fields = {
       type: "post", title: post.title, description: post.text, link: null, executions: null, price: PROMO_POST_PRICE,
       image_file_id: null, image_thumb_id: null, button_text: post.buttonText, button_url: post.buttonUrl
     };
+  } else if (body.type === "broadcast") {
+    // no image: one sent anyway is not used
+    const message = await promoReadPost(body, null, PROMO_BROADCAST_TEXT_MAX);
+    if (message.error) return jsonResponse({ error: message.error }, 400);
+    fields = {
+      type: "broadcast", title: message.title, description: message.text, link: null, executions: null, price: PROMO_BROADCAST_PRICE,
+      image_file_id: null, image_thumb_id: null, button_text: message.buttonText, button_url: message.buttonUrl
+    };
   } else {
     return jsonResponse({ error: "invalid_type" }, 400);
   }
-  // a post goes to the admin first, exactly as the channel will show it: Telegram checks it (the image, the button's
-  // link) and gives the image's file_id, before anything is paid. Only for a user who can order now
+  // a post (and a broadcast) goes to the admin first, exactly as the channel (the players) will show it: Telegram checks
+  // it (the image, the button's link) and gives the image's file_id, before anything is paid. Only for a user who can
+  // order now
   let previewId = null;
-  if (fields.type === "post") {
+  if (fields.type === "post" || fields.type === "broadcast") {
     const refusal = promoRefusal(await promoUserState(env, telegramId), fields.price);
     if (refusal) return refusal;
     const preview = await sendPromoPostPreview(env, { title: fields.title, description: fields.description, button_text: fields.button_text, button_url: fields.button_url }, image);
@@ -3780,8 +3842,8 @@ async function handlePromoOrders(request, env) {
   return jsonResponse({ orders: await promoOrderViews(env, result.results || []) });
 }
 
-// /api/admin/promo_orders/list — tab: pending (oldest first, with posts being published), approved (approved and
-// completed) or rejected
+// /api/admin/promo_orders/list — tab: pending (oldest first, with posts being published), approved (approved, completed,
+// and broadcasts being sent or sent) or rejected
 async function handleAdminPromoOrdersList(request, env) {
   let body;
   try {
@@ -3793,7 +3855,7 @@ async function handleAdminPromoOrdersList(request, env) {
   if (!auth.ok) return auth.response;
   const tab = body.tab === "approved" || body.tab === "rejected" ? body.tab : "pending";
   const where = tab === "pending" ? "o.status IN ('pending', 'publishing') ORDER BY o.id ASC"
-    : tab === "approved" ? "o.status IN ('approved', 'completed') ORDER BY o.id DESC"
+    : tab === "approved" ? "o.status IN ('approved', 'completed', 'sending', 'sent') ORDER BY o.id DESC"
     : "o.status = 'rejected' ORDER BY o.id DESC";
   const result = await env.DB.prepare(
     `SELECT o.*, t.id AS live_task_id, t.claims_count, u.username
@@ -3867,6 +3929,7 @@ async function handlePromoCallback(cbq, env) {
       return;
     }
     const isPost = order.type === "post";
+    const isBroadcast = order.type === "broadcast";
     if (action === "ap" || action === "back") {
       await withdrawTelegramCall(env, "editMessageReplyMarkup", {
         chat_id: ADMIN_TELEGRAM_ID,
@@ -3878,7 +3941,9 @@ async function handlePromoCallback(cbq, env) {
             ]] }
           : promoAdminKeyboard(orderId)
       });
-      await answerCallbackQuery(env, cbq.id, action === "ap" ? (isPost ? "Publish this post in the channel?" : "Approve this order?") : "");
+      await answerCallbackQuery(env, cbq.id, action === "ap"
+        ? (isPost ? "Publish this post in the channel?" : isBroadcast ? "Approve this message? You send it from Broadcast." : "Approve this order?")
+        : "");
       return;
     }
     if (action === "rj") {
@@ -3892,7 +3957,7 @@ async function handlePromoCallback(cbq, env) {
     }
     const approved = await approvePromoOrder(env, orderId, messageId);
     if (approved.order) {
-      await answerCallbackQuery(env, cbq.id, isPost ? "✅ Published" : "✅ Approved");
+      await answerCallbackQuery(env, cbq.id, isPost ? "✅ Published" : isBroadcast ? "✅ Approved: send it from Broadcast → Paid ads" : "✅ Approved");
       return;
     }
     if (approved.error === "publish_failed" || approved.error === "publish_unknown") {
@@ -5514,7 +5579,10 @@ const BROADCAST_CAPTION_MAX = 1024;         // the text under a photo / video: T
 const BROADCAST_BUTTONS_MAX = 3;
 const BROADCAST_BUTTON_TEXT_MAX = 40;
 const BROADCAST_CONFIRM_TTL_MS = 10 * 60 * 1000; // Start must be confirmed within this after its user count
-const BROADCAST_ACTIONS = ["status", "preview", "prepare", "start", "pause", "resume", "cancel", "history"];
+const BROADCAST_ACTIONS = ["status", "load", "preview", "prepare", "start", "pause", "resume", "cancel", "history"];
+// Paid ads (Promo Orders of type broadcast): kept per order in the object's storage, how far the sending got (the last
+// user id done) and how many got it, so a send stopped with Cancel goes on later with only the players not reached
+const BROADCAST_ADS_KEPT = 50;
 
 function broadcastStub(env) {
   return env.BROADCAST_SENDER.get(env.BROADCAST_SENDER.idFromName("main"));
@@ -5593,6 +5661,19 @@ function validateBroadcastButtons(list) {
   }
   return { buttons };
 }
+// the broadcast's message to one chat: a paid ad is sent as text (its title, text and #ad), any other message is copied
+// from the admin's chat
+function broadcastDraftCall(env, chatId, draft, buttons, silent) {
+  const common = { chat_id: chatId, reply_markup: broadcastReplyMarkup(buttons), disable_notification: silent ? true : undefined };
+  if (draft.promo) {
+    return broadcastTelegramCall(env, "sendMessage", { ...common, text: draft.promo.html, parse_mode: "HTML", link_preview_options: { is_disabled: true } });
+  }
+  return broadcastTelegramCall(env, "copyMessage", { ...common, from_chat_id: draft.chatId, message_id: draft.messageId });
+}
+// which message a Start was counted for
+function broadcastDraftKey(draft) {
+  return draft ? (draft.promo ? `promo:${draft.promo.id}` : `msg:${draft.messageId}`) : null;
+}
 function broadcastReplyMarkup(buttons) {
   if (!buttons || !buttons.length) return undefined;
   return {
@@ -5643,6 +5724,10 @@ async function handleBroadcastCommand(message, env) {
     await reply("Could not save the message, try again.");
     return;
   }
+  if (state.run && state.run.promo_id) {
+    await reply(`A paid ad (Promo Order #${state.run.promo_id}) is being broadcast: let it finish, or cancel it in the Admin Panel, before sending another message.`);
+    return;
+  }
   if (state.run && (state.run.status === "running" || state.run.status === "stalled")) {
     await reply("A broadcast is being sent: pause or cancel it in the Admin Panel before changing its message.");
     return;
@@ -5663,7 +5748,9 @@ async function handleBroadcastCommand(message, env) {
   if (!saved || !saved.ok) {
     await reply(saved && saved.error === "running"
       ? "A broadcast is being sent: pause or cancel it in the Admin Panel before changing its message."
-      : "Could not save the message, try again.");
+      : saved && saved.error === "promo_run"
+        ? "A paid ad is being broadcast: let it finish, or cancel it in the Admin Panel, before sending another message."
+        : "Could not save the message, try again.");
     return;
   }
   await reply(
@@ -5675,7 +5762,18 @@ async function handleBroadcastCommand(message, env) {
   );
 }
 
-// /api/admin/broadcast/<action>: the admin is checked here, then the request goes to BroadcastSender
+// the paid ads waiting in the Broadcast screen (approved, or being sent), oldest first, with how many players each one
+// reached before a Cancel
+async function promoBroadcastAds(env, progress) {
+  const { results } = await env.DB.prepare(
+    `SELECT o.id, o.telegram_id, o.status, o.title, o.description, o.button_text, o.button_url, o.price, o.created_at, u.username
+     FROM promo_orders o LEFT JOIN users u ON u.telegram_id = o.telegram_id
+     WHERE o.status IN ('approved', 'sending') AND o.type = 'broadcast' ORDER BY o.id ASC LIMIT 20`
+  ).all();
+  return (results || []).map((o) => ({ ...o, sent_before: Number(progress && progress[o.id]) || 0 }));
+}
+// /api/admin/broadcast/<action>: the admin is checked here, then the request goes to BroadcastSender. Load takes a paid
+// ad (an approved broadcast order) as the broadcast's message
 async function handleAdminBroadcast(request, env, action) {
   let body;
   try {
@@ -5691,8 +5789,33 @@ async function handleAdminBroadcast(request, env, action) {
     if (checked.error) return jsonResponse({ error: checked.error }, 400);
     payload = { buttons: checked.buttons, silent: body.silent === true };
   }
+  if (action === "load") {
+    const id = parseInt(body.id, 10);
+    if (!Number.isInteger(id)) return jsonResponse({ error: "invalid_id" }, 400);
+    const order = await env.DB.prepare("SELECT * FROM promo_orders WHERE id = ? AND type = 'broadcast'").bind(id).first();
+    if (!order) return jsonResponse({ error: "order_not_found" }, 404);
+    if (order.status !== "approved" && order.status !== "sending") return jsonResponse({ error: "not_approved", order_status: order.status }, 409);
+    const checked = validateBroadcastButtons(order.button_text && order.button_url ? [{ text: order.button_text, url: order.button_url }] : []);
+    if (checked.error) return jsonResponse({ error: checked.error }, 409);
+    const title = Array.from(order.title || "");
+    payload = {
+      promoId: id, html: promoPostCaption(order), buttons: checked.buttons,
+      excerpt: title.slice(0, 60).join("") + (title.length > 60 ? "…" : "")
+    };
+  }
   const res = await broadcastStub(env).fetch(`https://broadcast/${action}`, { method: "POST", body: JSON.stringify(payload) });
-  return new Response(res.body, { status: res.status, headers: { "Content-Type": "application/json" } });
+  const data = await res.json().catch(() => null);
+  if (!data) return jsonResponse({ error: "failed" }, 502);
+  // sent in full already (its order could not be marked sent then): marked now
+  if (action === "load" && data.error === "already_sent") {
+    await env.DB.prepare(
+      "UPDATE promo_orders SET status = 'sent', delivered = ?, resolved_at = ? WHERE id = ? AND status IN ('approved', 'sending')"
+    ).bind(Number(data.delivered) || 0, Date.now(), payload.promoId).run();
+  }
+  if (res.ok && (action === "status" || action === "load" || action === "start" || action === "cancel")) {
+    data.ads = await promoBroadcastAds(env, data.ad_progress);
+  }
+  return jsonResponse(data, res.status);
 }
 
 export class BroadcastSender {
@@ -5739,10 +5862,12 @@ export class BroadcastSender {
       now,
       draft: draft ? {
         kind: draft.kind, excerpt: draft.excerpt,
-        buttons: draft.buttons || [], silent: !!draft.silent, previewed: !!draft.previewed
+        buttons: draft.buttons || [], silent: !!draft.silent, previewed: !!draft.previewed,
+        promo_id: draft.promo ? draft.promo.id : null
       } : null,
       run: run ? {
         seq: run.seq,
+        promo_id: run.promoId || null,
         status: this.isStalled(run, now) ? "stalled" : run.status,
         waiting_until: run.status === "running" && run.waitingUntil > now ? run.waitingUntil : null,
         pause_reason: run.pauseReason || null,
@@ -5755,6 +5880,16 @@ export class BroadcastSender {
       } : null
     };
   }
+  async adsProgress() {
+    return (await this.state.storage.get("bc_ads")) || {};
+  }
+  // the view, with how many players each paid ad stopped by a Cancel has reached so far
+  async fullView() {
+    const ads = await this.adsProgress();
+    const progress = {};
+    for (const [id, p] of Object.entries(ads)) if (!p.done) progress[id] = p.sent;
+    return { ...this.view(), ad_progress: progress };
+  }
   async fetch(request) {
     const action = new URL(request.url).pathname.slice(1);
     let body = {};
@@ -5762,13 +5897,15 @@ export class BroadcastSender {
     const st = this.st;
     const active = !!st.run;
     const sending = active && st.run.status === "running";
-    if (action === "status") return jsonResponse(this.view());
+    if (action === "status") return jsonResponse(await this.fullView());
     if (action === "history") {
       await this.ensureSeq();
       return jsonResponse({ ok: true, history: (await this.state.storage.get("bc_hist")) || [] });
     }
     if (action === "draft") {
       if (sending) return jsonResponse({ error: "running" }, 409);
+      // a paid ad's send (even paused) keeps its own message until it ends
+      if (active && st.run.promoId) return jsonResponse({ error: "promo_run" }, 409);
       const prev = st.draft || {};
       st.draft = {
         chatId: body.chatId, messageId: body.messageId, kind: body.kind, excerpt: body.excerpt,
@@ -5778,14 +5915,28 @@ export class BroadcastSender {
       await this.save();
       return jsonResponse({ ok: true });
     }
+    if (action === "load") {
+      if (active) return jsonResponse({ error: "active" }, 409);
+      const done = (await this.adsProgress())[body.promoId];
+      if (done && done.done) return jsonResponse({ error: "already_sent", delivered: done.sent }, 409);
+      if (this.st.run) return jsonResponse({ error: "active" }, 409);
+      st.draft = {
+        promo: { id: body.promoId, html: body.html }, kind: "text", excerpt: body.excerpt,
+        buttons: body.buttons || [], silent: false, previewed: false
+      };
+      st.pendingStart = null;
+      await this.save();
+      return jsonResponse(await this.fullView());
+    }
     if (action === "preview") {
       if (!st.draft) return jsonResponse({ error: "no_message" }, 409);
       if (sending) return jsonResponse({ error: "running" }, 409);
-      const copy = await broadcastTelegramCall(this.env, "copyMessage", {
-        chat_id: ADMIN_TELEGRAM_ID, from_chat_id: st.draft.chatId, message_id: st.draft.messageId,
-        reply_markup: broadcastReplyMarkup(body.buttons), disable_notification: body.silent ? true : undefined
-      });
-      st.draft.buttons = body.buttons || [];
+      const draft = st.draft;
+      // a paid ad keeps the button it was paid with
+      const buttons = draft.promo ? (draft.buttons || []) : (body.buttons || []);
+      const copy = await broadcastDraftCall(this.env, ADMIN_TELEGRAM_ID, draft, buttons, body.silent);
+      if (st.draft !== draft) return jsonResponse({ error: "changed" }, 409);
+      st.draft.buttons = buttons;
       st.draft.silent = !!body.silent;
       st.draft.previewed = copy.kind === "ok";
       st.pendingStart = null;
@@ -5796,28 +5947,77 @@ export class BroadcastSender {
     if (action === "prepare") {
       if (active) return jsonResponse({ error: "active" }, 409);
       if (!st.draft || !st.draft.previewed) return jsonResponse({ error: "preview_needed" }, 409);
+      // a paid ad stopped by a Cancel goes on after the last user it was sent to
+      const draft = st.draft;
+      let cursor = 0;
+      let sentBefore = 0;
+      if (draft.promo) {
+        const p = (await this.adsProgress())[draft.promo.id];
+        if (p && p.done) return jsonResponse({ error: "already_sent" }, 409);
+        if (p) {
+          cursor = p.cursor || 0;
+          sentBefore = p.sent || 0;
+        }
+      }
       // the users it goes to: everyone not banned, except the admin (who got the preview), up to the highest id now,
       // so users who join while it runs don't make its end move
       const row = await this.env.DB.prepare(
-        "SELECT COUNT(*) AS n, MAX(telegram_id) AS max_id FROM users WHERE banned_at IS NULL AND telegram_id <> ?"
-      ).bind(ADMIN_TELEGRAM_ID).first();
-      st.pendingStart = { audience: Number(row && row.n) || 0, maxId: Number(row && row.max_id) || 0, at: Date.now(), messageId: st.draft.messageId };
+        "SELECT COUNT(*) AS n, MAX(telegram_id) AS max_id FROM users WHERE banned_at IS NULL AND telegram_id <> ? AND telegram_id > ?"
+      ).bind(ADMIN_TELEGRAM_ID, cursor).first();
+      if (st.draft !== draft || st.run) return jsonResponse({ error: "changed" }, 409);
+      st.pendingStart = { audience: Number(row && row.n) || 0, maxId: Number(row && row.max_id) || 0, at: Date.now(), key: broadcastDraftKey(draft), cursor };
       await this.save();
-      return jsonResponse({ ok: true, audience: st.pendingStart.audience, last_started_at: st.lastStartedAt || null });
+      return jsonResponse({
+        ok: true, audience: st.pendingStart.audience, last_started_at: st.lastStartedAt || null,
+        promo_id: draft.promo ? draft.promo.id : null, resumed: cursor > 0, sent_before: sentBefore
+      });
     }
     if (action === "start") {
       if (active) return jsonResponse({ error: "active" }, 409);
       if (!st.draft || !st.draft.previewed) return jsonResponse({ error: "preview_needed" }, 409);
       const pending = st.pendingStart;
-      if (!pending || Date.now() - pending.at > BROADCAST_CONFIRM_TTL_MS || pending.messageId !== st.draft.messageId) {
+      if (!pending || Date.now() - pending.at > BROADCAST_CONFIRM_TTL_MS || pending.key !== broadcastDraftKey(st.draft)) {
         return jsonResponse({ error: "expired" }, 409);
       }
       if (!pending.audience) return jsonResponse({ error: "no_users" }, 409);
+      const draft = st.draft;
+      if (draft.promo) {
+        // the order turns sending first (it must still be approved); the Start is used up either way, and a second
+        // Start can't slip in while D1 answers
+        if (this.starting) return jsonResponse({ error: "active" }, 409);
+        this.starting = true;
+        st.pendingStart = null;
+        let changed = 0;
+        try {
+          const r = await this.env.DB.prepare(
+            "UPDATE promo_orders SET status = 'sending' WHERE id = ? AND type = 'broadcast' AND status IN ('approved', 'sending')"
+          ).bind(draft.promo.id).run();
+          changed = (r && r.meta && r.meta.changes) || 0;
+        } catch (e) {
+          console.error("broadcast ad start failed:", e?.message || e);
+          await this.save();
+          return jsonResponse({ error: "db_error" }, 502);
+        } finally {
+          this.starting = false;
+        }
+        if (!changed) {
+          // no longer approved: it can't be sent, so it is not kept as the message either
+          if (st.draft === draft && !st.run) st.draft = null;
+          await this.save();
+          return jsonResponse({ error: "ad_unavailable" }, 409);
+        }
+        if (st.run || st.draft !== draft) {
+          await this.env.DB.prepare("UPDATE promo_orders SET status = 'approved' WHERE id = ? AND status = 'sending'")
+            .bind(draft.promo.id).run().catch(() => null);
+          await this.save();
+          return jsonResponse({ error: "changed" }, 409);
+        }
+      }
       const seq = await this.nextSeq();
       const now = Date.now();
       st.run = {
-        id: now, seq, startedAt: now, pausedMs: 0, pausedAt: null,
-        maxId: pending.maxId, audience: pending.audience, cursor: 0, inGroup: 0,
+        id: now, seq, startedAt: now, pausedMs: 0, pausedAt: null, promoId: draft.promo ? draft.promo.id : null,
+        maxId: pending.maxId, audience: pending.audience, cursor: pending.cursor || 0, inGroup: 0,
         status: "running", pauseReason: null, rate: BROADCAST_MAX_PER_SEC,
         sent: 0, blocked: 0, failed: 0, uncertain: 0, skipped: 0,
         errorsInRow: 0, count429: 0, rlUser: null, waitingUntil: 0, nextRunAt: now, lastActivityAt: now
@@ -5826,7 +6026,7 @@ export class BroadcastSender {
       st.lastStartedAt = now;
       await this.save();
       await this.state.storage.setAlarm(now);
-      return jsonResponse(this.view());
+      return jsonResponse(await this.fullView());
     }
     if (action === "pause") {
       if (!sending) return jsonResponse({ error: "not_running" }, 409);
@@ -5862,7 +6062,7 @@ export class BroadcastSender {
     if (action === "cancel") {
       if (!active) return jsonResponse({ error: "not_active" }, 409);
       await this.finish("cancelled");
-      return jsonResponse(this.view());
+      return jsonResponse(await this.fullView());
     }
     return jsonResponse({ error: "not_found" }, 404);
   }
@@ -5875,7 +6075,7 @@ export class BroadcastSender {
     const now = Date.now();
     const entry = {
       seq: run.seq, started_at: run.startedAt, finished_at: now, active_ms: this.activeMs(run, now),
-      result, kind: draft.kind || null, excerpt: draft.excerpt || "",
+      result, kind: draft.kind || null, excerpt: draft.excerpt || "", promo_id: run.promoId || null,
       audience: run.audience, sent: run.sent, blocked: run.blocked, failed: run.failed, uncertain: run.uncertain, skipped: run.skipped
     };
     const history = (await this.state.storage.get("bc_hist")) || [];
@@ -5885,12 +6085,14 @@ export class BroadcastSender {
     this.st.pendingStart = null;
     await this.state.storage.put({ bc_hist: history.slice(0, BROADCAST_HISTORY_MAX), bc: this.st });
     await this.state.storage.deleteAlarm();
+    const adLine = run.promoId ? await this.finishAd(run.promoId, run, result) : "";
     // Reach: delivered out of everyone it was tried on, rounded down (never shows more than it was)
     const n = (x) => x.toLocaleString("en-US");
     const attempted = entry.sent + entry.blocked + entry.failed + entry.uncertain;
     await this.notify(
       (result === "done" ? `📢 #${entry.seq} Broadcast finished ✅` : `🛑 #${entry.seq} Broadcast cancelled`) + "\n\n" +
       (entry.excerpt ? `💬 Message: ${entry.excerpt}\n` : "") +
+      (adLine ? `${adLine}\n` : "") +
       `📨 Delivered: ${n(entry.sent)}\n` +
       `🚫 Blocked / unreachable: ${n(entry.blocked)}\n` +
       `❌ Failed: ${n(entry.failed)}\n` +
@@ -5899,6 +6101,42 @@ export class BroadcastSender {
       (attempted ? `📊 Reach: ${Math.floor(entry.sent * 100 / attempted)}% (${n(entry.sent)} of ${n(attempted)})\n` : "") +
       `⏱ Time: ${broadcastDuration(entry.active_ms)}`
     );
+  }
+  // a paid ad's send ended: how far it got is kept first (so a full send is never repeated), then its order turns sent
+  // (and its owner is told how many players got it) or, after a Cancel, approved again. Returns the report's line
+  async finishAd(id, run, result) {
+    const n = (x) => Number(x || 0).toLocaleString("en-US");
+    const ads = await this.adsProgress();
+    const total = ((ads[id] && ads[id].sent) || 0) + run.sent;
+    ads[id] = { cursor: run.cursor, sent: total, done: result === "done", at: Date.now() };
+    const keep = Object.keys(ads).sort((a, b) => (ads[b].at || 0) - (ads[a].at || 0)).slice(0, BROADCAST_ADS_KEPT);
+    const kept = {};
+    for (const k of keep) kept[k] = ads[k];
+    await this.state.storage.put("bc_ads", kept);
+    try {
+      if (result === "done") {
+        const order = await this.env.DB.prepare(
+          "UPDATE promo_orders SET status = 'sent', delivered = ?, resolved_at = ? WHERE id = ? AND status IN ('approved', 'sending') RETURNING *"
+        ).bind(total, Date.now(), id).first();
+        if (order) {
+          await Promise.all([
+            refreshPromoAdminCopy(this.env, order),
+            sendMessage(this.env, order.telegram_id, {
+              text: `📢 Promo Order #${order.id} sent\n\nYour message "${order.title}" was delivered to ${n(total)} players.`,
+              link_preview_options: { is_disabled: true }
+            }).catch(() => null)
+          ]);
+        }
+        return `💰 Paid ad: Promo Order #${id} sent, ${n(total)} delivered in all`;
+      }
+      await this.env.DB.prepare("UPDATE promo_orders SET status = 'approved' WHERE id = ? AND status = 'sending'").bind(id).run();
+      return `💰 Paid ad: Promo Order #${id} is back in Paid ads (${n(total)} delivered so far). Loaded again, it goes only to the players it has not reached.`;
+    } catch (e) {
+      console.error("broadcast ad finish failed:", e?.message || e);
+      return result === "done"
+        ? `⚠️ Paid ad: Promo Order #${id} was sent but could not be marked sent. Tap Load on it in Paid ads to mark it.`
+        : `⚠️ Paid ad: Promo Order #${id} could not be put back in Paid ads. Tap Refresh in Broadcast: it shows there to load again.`;
+    }
   }
   async alarm() {
     if (this.running) return;
@@ -5928,6 +6166,10 @@ export class BroadcastSender {
       await this.pause(run, "The message is missing: reply /broadcast to it again, send a preview, then resume");
       return;
     }
+    if (run.promoId && (!draft.promo || draft.promo.id !== run.promoId)) {
+      await this.pause(run, `The paid ad's message is missing (Promo Order #${run.promoId}): cancel this broadcast, then load the ad again`);
+      return;
+    }
     // a group saved as being sent but never saved as finished: a restart stopped it, and its users are not sent to
     // again (none of them can get the message twice)
     if (run.inGroup) {
@@ -5945,7 +6187,6 @@ export class BroadcastSender {
       return;
     }
     const batchStart = Date.now();
-    const replyMarkup = broadcastReplyMarkup(draft.buttons);
     let attempted = 0;
     let stop = null; // { pause: reason } | { wait: ms } | { halted: true }
     for (let g = 0; g < ids.length && !stop; g += BROADCAST_SAVE_EVERY) {
@@ -5964,10 +6205,7 @@ export class BroadcastSender {
           stop = { halted: true };
           break;
         }
-        const r = await broadcastTelegramCall(this.env, "copyMessage", {
-          chat_id: userId, from_chat_id: draft.chatId, message_id: draft.messageId,
-          reply_markup: replyMarkup, disable_notification: draft.silent ? true : undefined
-        });
+        const r = await broadcastDraftCall(this.env, userId, draft, draft.buttons, draft.silent);
         attempted++;
         run.lastActivityAt = Date.now();
         if (this.st.run !== run) return;

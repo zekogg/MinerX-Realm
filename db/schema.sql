@@ -213,7 +213,8 @@ CREATE TABLE promo_orders (
   image_thumb_id TEXT,
   button_text TEXT,
   button_url TEXT,
-  channel_message_id INTEGER
+  channel_message_id INTEGER,
+  delivered INTEGER
 );
 
 CREATE TABLE leaderboard_payouts (

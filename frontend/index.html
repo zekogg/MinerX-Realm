@@ -2146,6 +2146,9 @@ body:has(#page-promo.is-active) .fireflies{ display:none; }
 .pm-card--gap{ margin-top:calc(12px * var(--s)); }
 .pm-summary--plain{ margin-top:0; padding-top:0; border-top:none; }
 .pm-status.is-published{ background:rgba(111,191,115,.15); color:#8fd694; }
+.pm-status.is-approved{ background:rgba(111,191,115,.15); color:#8fd694; }
+.pm-status.is-sending{ background:rgba(74,158,255,.15); color:#8cc2ff; }
+.pm-status.is-sent{ background:rgba(111,191,115,.15); color:#8fd694; }
 .pm-order__post{ display:flex; gap:calc(10px * var(--s)); margin-top:calc(8px * var(--s)); }
 .pm-order__post img{ width:calc(58px * var(--s)); height:calc(58px * var(--s)); border-radius:calc(10px * var(--s)); object-fit:cover; flex-shrink:0; background:rgba(255,255,255,.05); }
 .pm-order__post-body{ flex:1; min-width:0; }
@@ -5093,8 +5096,7 @@ body.reduce-motion .firefly{
             <div class="pm-type__name">Channel post</div>
             <div class="pm-type__price">500K</div>
           </button>
-          <button class="pm-type is-soon" type="button" disabled>
-            <span class="pm-type__soon">Soon</span>
+          <button class="pm-type" type="button" data-pm-type="broadcast" onclick="promoSelectType('broadcast')">
             <span class="pm-type__icon checkin-icon checkin-icon--partner"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="9" width="3.5" height="6" rx="1"/><path d="M6 9l8-4.5v15L6 15z"/><path d="M8.5 16l1.5 4"/><path d="M17 9.8a3 3 0 0 1 0 4.4"/><path d="M19.4 7.6a6.2 6.2 0 0 1 0 8.8"/></svg></span>
             <div class="pm-type__name">Bot broadcast</div>
             <div class="pm-type__price">500K</div>
@@ -5210,6 +5212,60 @@ body.reduce-motion .firefly{
             </div>
             <button class="pm-submit" id="promo-post-submit" onclick="promoSubmitPost()" disabled>Pay &amp; Submit</button>
             <div class="pm-note">The admin reviews every post. A rejected post is refunded in full.</div>
+          </div>
+        </div>
+
+        <div id="promo-form-broadcast" hidden>
+          <div class="pm-label">Where it is sent</div>
+          <div class="pm-card pm-channel">
+            <div class="pm-channel__badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>Official bot</div>
+            <div class="pm-channel__text">Your message will be sent by our bot to every player, in a private chat.</div>
+            <div class="pm-channel__row">
+              <span class="pm-channel__icon checkin-icon checkin-icon--partner"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="9" width="3.5" height="6" rx="1"/><path d="M6 9l8-4.5v15L6 15z"/><path d="M8.5 16l1.5 4"/><path d="M17 9.8a3 3 0 0 1 0 4.4"/><path d="M19.4 7.6a6.2 6.2 0 0 1 0 8.8"/></svg></span>
+              <div class="pm-channel__body">
+                <div class="pm-channel__kind">Telegram bot</div>
+                <div class="pm-channel__name" style="cursor:default;">@MinerXRealmBot</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="pm-label">Message details</div>
+          <div class="pm-card">
+            <div class="pm-field">
+              <div class="pm-field__head"><span class="pm-field__name">Title</span><span class="pm-field__count" id="promo-bc-title-count">0/100</span></div>
+              <input class="pm-input" id="promo-bc-title" maxlength="100" placeholder="e.g. Our game is live" autocomplete="off" oninput="promoUpdateForm()">
+            </div>
+            <div class="pm-field">
+              <div class="pm-field__head"><span class="pm-field__name">Text</span><span class="pm-field__count" id="promo-bc-text-count">0/3500</span></div>
+              <textarea class="pm-input pm-textarea" id="promo-bc-text" maxlength="3500" rows="8" placeholder="Tell players about your project" oninput="promoUpdateForm()"></textarea>
+            </div>
+            <div class="pm-field">
+              <div class="pm-field__head"><span class="pm-field__name">Button <em>(optional)</em></span><span class="pm-field__count" id="promo-bc-btn-count">0/20</span></div>
+              <input class="pm-input" id="promo-bc-btn-text" maxlength="20" placeholder="Button text, e.g. Play now" autocomplete="off" oninput="promoUpdateForm()">
+              <input class="pm-input pm-input--gap" id="promo-bc-btn-link" maxlength="256" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="https://t.me/yourbot" oninput="promoUpdateForm()">
+              <div class="pm-hint" id="promo-bc-btn-hint">A button under the message that opens your link</div>
+            </div>
+          </div>
+
+          <div class="pm-label">Preview</div>
+          <div class="pm-tgpost">
+            <div class="pm-tgpost__bubble">
+              <div class="pm-tgpost__body">
+                <div class="pm-tgpost__title" id="promo-bcpv-title"></div>
+                <div class="pm-tgpost__text" id="promo-bcpv-text"></div>
+                <div class="pm-tgpost__tag">#ad</div>
+              </div>
+            </div>
+            <div class="pm-tgpost__btn" id="promo-bcpv-btn" hidden><span id="promo-bcpv-btn-text"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg></div>
+          </div>
+
+          <div class="pm-card pm-card--gap">
+            <div class="pm-summary pm-summary--plain">
+              <div class="pm-sum-row"><span>Sent to</span><b>All players</b></div>
+              <div class="pm-sum-row is-total"><span>Total</span><b>500,000 coins</b></div>
+            </div>
+            <button class="pm-submit" id="promo-bc-submit" onclick="promoSubmitBroadcast()" disabled>Pay &amp; Submit</button>
+            <div class="pm-note">The admin reviews every message. A rejected message is refunded in full.</div>
           </div>
         </div>
       </div>
@@ -11163,7 +11219,13 @@ var PROMO_BUTTON_TEXT_MAX = 20;
 var PROMO_IMAGE_MAX_BYTES = 1024 * 1024;
 var PROMO_IMAGE_MAX_SIDE = 1280;
 var PROMO_NEWS_CHANNEL_URL = 'https://t.me/MinerXRealmNews';
-var PROMO_STATE_LABEL = { review: 'Under review', active: 'Active', completed: 'Completed', rejected: 'Rejected', ended: 'Ended', published: 'Published' };
+// Bot broadcast: the title and the button as a post's, no image, a longer text
+var PROMO_BROADCAST_PRICE = 500000;
+var PROMO_BROADCAST_TEXT_MAX = 3500;
+var PROMO_STATE_LABEL = {
+  review: 'Under review', active: 'Active', completed: 'Completed', rejected: 'Rejected', ended: 'Ended', published: 'Published',
+  approved: 'Approved', sending: 'Sending', sent: 'Sent'
+};
 var promoSubmitBusy = false;
 var promoOrdersRequest = 0;
 var promoType = 'task';
@@ -11228,20 +11290,22 @@ function promoSetHint(id, text, isError){
   el.textContent = text;
   el.classList.toggle('is-error', !!isError);
 }
-// the format tiles: Task or Channel post (Bot broadcast is not open yet)
+// the format tiles: Task, Channel post or Bot broadcast
 function promoSelectType(type){
-  promoType = type === 'post' ? 'post' : 'task';
+  promoType = type === 'post' || type === 'broadcast' ? type : 'task';
   document.querySelectorAll('#page-promo .pm-type[data-pm-type]').forEach(function(el){
     el.classList.toggle('is-active', el.getAttribute('data-pm-type') === promoType);
   });
   document.getElementById('promo-form-task').hidden = promoType !== 'task';
   document.getElementById('promo-form-post').hidden = promoType !== 'post';
+  document.getElementById('promo-form-broadcast').hidden = promoType !== 'broadcast';
   if (promoType === 'post') promoLoadChannel();
   promoUpdateForm();
 }
 function promoUpdateForm(){
   promoUpdateTaskForm();
   promoUpdatePostForm();
+  promoUpdateBroadcastForm();
 }
 function promoUpdateTaskForm(){
   var titleEl = document.getElementById('promo-title');
@@ -11371,38 +11435,45 @@ function promoRemoveImage(){
   promoPostImage = null;
   promoUpdateForm();
 }
-// the post's fields, and whether they can be sent: the title and the text, and a button only with both its text and
-// a https link
-function promoPostFields(){
-  var buttonText = document.getElementById('promo-post-btn-text').value.trim();
-  var buttonUrl = document.getElementById('promo-post-btn-link').value.trim();
+// a post's or a broadcast's fields (prefix: its form's ids), and whether they can be sent: the title and the text, and
+// a button only with both its text and a https link
+function promoMessageFields(prefix, type){
+  var buttonText = document.getElementById(prefix + '-btn-text').value.trim();
+  var buttonUrl = document.getElementById(prefix + '-btn-link').value.trim();
   // the text as the server keeps it (each line's spaces, at most one empty line in a row), so the preview matches
-  var text = document.getElementById('promo-post-text').value.replace(/\r\n?/g, '\n').split('\n')
+  var text = document.getElementById(prefix + '-text').value.replace(/\r\n?/g, '\n').split('\n')
     .map(function(line){ return line.replace(/\s+/g, ' ').trim(); }).join('\n').replace(/\n{3,}/g, '\n\n').trim();
   return {
-    type: 'post',
-    title: document.getElementById('promo-post-title').value.replace(/\s+/g, ' ').trim(),
+    type: type,
+    title: document.getElementById(prefix + '-title').value.replace(/\s+/g, ' ').trim(),
     text: text,
     button_text: buttonText,
     button_url: buttonUrl
   };
 }
+function promoPostFields(){
+  return promoMessageFields('promo-post', 'post');
+}
+// the counters and the button's hint of a post's or a broadcast's form: { linkOk, buttonOk }
+function promoMessageChecks(prefix, fields, textMax, idleHint){
+  document.getElementById(prefix + '-title-count').textContent = document.getElementById(prefix + '-title').value.length + '/' + PROMO_POST_TITLE_MAX;
+  document.getElementById(prefix + '-text-count').textContent = document.getElementById(prefix + '-text').value.length + '/' + textMax;
+  document.getElementById(prefix + '-btn-count').textContent = document.getElementById(prefix + '-btn-text').value.length + '/' + PROMO_BUTTON_TEXT_MAX;
+  var hasButton = fields.button_text !== '' || fields.button_url !== '';
+  var linkOk = promoValidLink(fields.button_url);
+  var buttonOk = !hasButton || (fields.button_text !== '' && linkOk);
+  var buttonHint = idleHint;
+  if (hasButton && fields.button_text === '') buttonHint = 'Add the button text too, or clear the link';
+  else if (hasButton && fields.button_url === '') buttonHint = 'Add the button link too, or clear the text';
+  else if (hasButton && !linkOk) buttonHint = 'Use a full link that starts with https://';
+  promoSetHint(prefix + '-btn-hint', buttonHint, !buttonOk);
+  return { linkOk: linkOk, buttonOk: buttonOk };
+}
 function promoUpdatePostForm(){
   var post = promoPostFields();
-  var titleEl = document.getElementById('promo-post-title');
-  var textEl = document.getElementById('promo-post-text');
-  var btnEl = document.getElementById('promo-post-btn-text');
-  document.getElementById('promo-post-title-count').textContent = titleEl.value.length + '/' + PROMO_POST_TITLE_MAX;
-  document.getElementById('promo-post-text-count').textContent = textEl.value.length + '/' + PROMO_POST_TEXT_MAX;
-  document.getElementById('promo-post-btn-count').textContent = btnEl.value.length + '/' + PROMO_BUTTON_TEXT_MAX;
-  var hasButton = post.button_text !== '' || post.button_url !== '';
-  var linkOk = promoValidLink(post.button_url);
-  var buttonOk = !hasButton || (post.button_text !== '' && linkOk);
-  var buttonHint = 'A button under the post that opens your link';
-  if (hasButton && post.button_text === '') buttonHint = 'Add the button text too, or clear the link';
-  else if (hasButton && post.button_url === '') buttonHint = 'Add the button link too, or clear the text';
-  else if (hasButton && !linkOk) buttonHint = 'Use a full link that starts with https://';
-  promoSetHint('promo-post-btn-hint', buttonHint, !buttonOk);
+  var checks = promoMessageChecks('promo-post', post, PROMO_POST_TEXT_MAX, 'A button under the post that opens your link');
+  var linkOk = checks.linkOk;
+  var buttonOk = checks.buttonOk;
   // the image picker or the chosen image
   document.getElementById('promo-image-add').hidden = !!promoPostImage;
   document.getElementById('promo-image-chosen').hidden = !promoPostImage;
@@ -11424,6 +11495,41 @@ function promoUpdatePostForm(){
   var btn = document.getElementById('promo-post-submit');
   btn.disabled = promoSubmitBusy || !formOk || !enough;
   btn.textContent = promoSubmitBusy ? 'Sending…' : (formOk && !enough ? 'Not enough coins' : 'Pay & Submit');
+}
+// the broadcast's form: its preview (as the bot will send it) and the submit button
+function promoUpdateBroadcastForm(){
+  var msg = promoMessageFields('promo-bc', 'broadcast');
+  var checks = promoMessageChecks('promo-bc', msg, PROMO_BROADCAST_TEXT_MAX, 'A button under the message that opens your link');
+  var pvTitle = document.getElementById('promo-bcpv-title');
+  pvTitle.textContent = msg.title || 'Your title';
+  pvTitle.classList.toggle('is-placeholder', !msg.title);
+  var pvText = document.getElementById('promo-bcpv-text');
+  pvText.textContent = msg.text || 'Your text';
+  pvText.classList.toggle('is-placeholder', !msg.text);
+  document.getElementById('promo-bcpv-btn').hidden = !(msg.button_text && checks.linkOk);
+  document.getElementById('promo-bcpv-btn-text').textContent = msg.button_text;
+  var formOk = msg.title !== '' && msg.text !== '' && checks.buttonOk;
+  var enough = PROMO_BROADCAST_PRICE <= CURRENT_COINS_BALANCE;
+  var btn = document.getElementById('promo-bc-submit');
+  btn.disabled = promoSubmitBusy || !formOk || !enough;
+  btn.textContent = promoSubmitBusy ? 'Sending…' : (formOk && !enough ? 'Not enough coins' : 'Pay & Submit');
+}
+function promoSubmitBroadcast(){
+  if (promoSubmitBusy) return;
+  var initData = getTelegramInitData();
+  if (!initData){
+    alert('Open this app from Telegram to place an order.');
+    return;
+  }
+  var msg = promoMessageFields('promo-bc', 'broadcast');
+  var question = 'Pay ' + promoNumber(PROMO_BROADCAST_PRICE) + ' coins to send this message to all players?\n\n' +
+    'The admin reviews your message. If it is rejected, the coins come back to you.';
+  var tg = window.Telegram && window.Telegram.WebApp;
+  if (tg && tg.showConfirm && tg.isVersionAtLeast && tg.isVersionAtLeast('6.2')){
+    tg.showConfirm(question, function(yes){ if (yes) promoSendOrder(initData, msg); });
+  } else if (window.confirm(question)){
+    promoSendOrder(initData, msg);
+  }
 }
 function promoSubmitPost(){
   if (promoSubmitBusy) return;
@@ -11477,7 +11583,7 @@ var PROMO_ERROR_TEXT = {
   send_failed: 'Could not send your order, nothing was paid. Try again',
   banned: 'This account can’t place orders'
 };
-// a task goes as JSON; a post as a form, with its image as a file (image: a Blob or null)
+// a task or a broadcast goes as JSON; a post as a form, with its image as a file (image: a Blob or null)
 function promoSendOrder(initData, order, image){
   promoSubmitBusy = true;
   promoUpdateForm();
@@ -11504,6 +11610,10 @@ function promoSendOrder(initData, order, image){
         document.getElementById(id).value = '';
       });
       promoRemoveImage();
+    } else if (order.type === 'broadcast'){
+      ['promo-bc-title', 'promo-bc-text', 'promo-bc-btn-text', 'promo-bc-btn-link'].forEach(function(id){
+        document.getElementById(id).value = '';
+      });
     } else {
       document.getElementById('promo-title').value = '';
       document.getElementById('promo-desc').value = '';
@@ -11553,6 +11663,7 @@ function promoLoadOrders(){
 }
 function promoOrderCard(o){
   if (o.type === 'post') return promoPostOrderCard(o);
+  if (o.type === 'broadcast') return promoBroadcastOrderCard(o);
   var state = PROMO_STATE_LABEL[o.state] ? o.state : 'review';
   var date = new Date(Number(o.created_at)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
   var html =
@@ -11597,6 +11708,27 @@ function promoPostOrderCard(o){
   if (state === 'published' && /^https:\/\/t\.me\/MinerXRealmNews\/\d+$/.test(o.post_url || '')){
     html += '<button class="pm-view-post" onclick="promoOpenPost(\'' + o.post_url + '\')">View post</button>';
   }
+  if (state === 'rejected'){
+    html += '<div class="pm-order__reason">' + (o.reason ? 'Reason: ' + escapeHtmlClient(o.reason) + '<br>' : '') +
+      promoNumber(o.price) + ' coins were refunded to your balance.</div>';
+  }
+  return html + '</div>';
+}
+// a bot broadcast in My Orders: its title, the start of its text and its button; the players it reached once sent
+function promoBroadcastOrderCard(o){
+  var state = ['approved', 'sending', 'sent', 'rejected'].indexOf(o.state) >= 0 ? o.state : 'review';
+  var date = new Date(Number(o.created_at)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  var html =
+    '<div class="pm-card pm-order">' +
+      '<div class="pm-order__top"><span>#' + Number(o.id) + ' · Bot broadcast · ' + date + '</span>' +
+        '<span class="pm-status is-' + state + '">' + PROMO_STATE_LABEL[state] + '</span></div>' +
+      '<div class="pm-order__title">' + escapeHtmlClient(o.title) + '</div>' +
+      '<div class="pm-order__desc pm-order__clamp">' + escapeHtmlClient(o.description || '') + '</div>' +
+      (o.button_text ? '<div class="pm-order__btn">Button: ' + escapeHtmlClient(o.button_text) + '</div>' : '') +
+      '<div class="pm-order__meta"><span>' + (state === 'sent'
+        ? 'Delivered to <b>' + promoNumber(o.delivered) + '</b> players'
+        : state === 'approved' ? 'Waiting to be sent' : 'All players') + '</span>' +
+        '<span>' + promoNumber(o.price) + ' coins</span></div>';
   if (state === 'rejected'){
     html += '<div class="pm-order__reason">' + (o.reason ? 'Reason: ' + escapeHtmlClient(o.reason) + '<br>' : '') +
       promoNumber(o.price) + ' coins were refunded to your balance.</div>';
