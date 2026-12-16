@@ -1965,19 +1965,12 @@ img[alt="Penguin"].mystery-box__pick-art{ transform:scale(1.45); }
 }
 .add-task-card__sub{ font-size:calc(10.5px * var(--s)); color:var(--ink-faint); margin-top:calc(2px * var(--s)); line-height:1.4; }
 .add-task-card__link{ width:calc(20px * var(--s)); height:calc(20px * var(--s)); flex-shrink:0; }
-/* Promotion: the Advertise card in Special opens this page (Add / My Orders). Its z-index is under the other windows
-   (50), so Deposit opens over it */
-#modal-promo{
-  z-index:48; align-items:flex-start; padding:0; overflow-y:auto; -webkit-overflow-scrolling:touch;
+/* Promotion: the Advertise card in Special opens this page (Add / My Orders), shown like the other pages */
+#page-promo{
   /* the page's secondary text in lavender instead of the app's dim beige */
   --ink-dim:#cdbdfb; --ink-faint:#b3a3e8;
 }
-.pm-wrap{
-  width:100%; min-height:100%; box-sizing:border-box;
-  padding:calc(16px * var(--s) + var(--safe-t)) calc(16px * var(--s)) calc(32px * var(--s) + var(--safe-b));
-  background:radial-gradient(calc(600px * var(--s)) calc(380px * var(--s)) at 50% 0%, var(--bg-glow-1), transparent 60%), var(--bg);
-}
-.pm-head{ display:flex; align-items:center; justify-content:space-between; gap:calc(10px * var(--s)); }
+.pm-head{ display:flex; align-items:center; justify-content:space-between; gap:calc(10px * var(--s)); margin-top:calc(10px * var(--s)); }
 .pm-back{
   background:var(--stone); border:1px solid var(--stone-border); color:var(--ink);
   font:inherit; font-weight:700; font-size:calc(11px * var(--s)); border-radius:999px; padding:calc(7px * var(--s)) calc(13px * var(--s)); cursor:pointer;
@@ -4982,6 +4975,94 @@ body.reduce-motion .firefly{
       </div>
     </section>
 
+    <!-- Promotion page (the Advertise card in Tasks → Special): order a Special task, and the user's orders. A page
+         like the others, between the top bar and the bottom bar; Tasks stays lit in the bottom bar -->
+    <section class="page" id="page-promo" data-no-i18n>
+      <div class="pm-head">
+        <button class="pm-back" onclick="closePromoPage()">← Back</button>
+        <div class="pm-title">Promotion</div>
+        <span class="pm-head__spacer"></span>
+      </div>
+      <div class="pm-sub">Tell MinerXRealm players about your project</div>
+      <div class="task-tabs" id="promo-tabs">
+        <div class="task-tab is-active" data-pm-tab="add" onclick="promoSwitchTab('add')">Add</div>
+        <div class="task-tab" data-pm-tab="orders" onclick="promoSwitchTab('orders')">My Orders</div>
+      </div>
+
+      <div class="pm-panel is-active" id="promo-panel-add">
+        <div class="pm-card pm-balance">
+          <img draggable="false" class="pm-balance__icon" src="/Pet%20Coin.webp" alt="">
+          <div class="pm-balance__body">
+            <div class="pm-balance__label">Coins balance</div>
+            <div class="pm-balance__value" id="promo-balance">0</div>
+          </div>
+          <button class="pm-deposit-btn" onclick="openDepositModal()">Deposit</button>
+        </div>
+
+        <div class="pm-label">Choose a format</div>
+        <div class="pm-types">
+          <button class="pm-type is-active" type="button">
+            <span class="pm-type__icon checkin-icon checkin-icon--link"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
+            <div class="pm-type__name">Task</div>
+            <div class="pm-type__price">50K / 100</div>
+          </button>
+          <button class="pm-type is-soon" type="button" disabled>
+            <span class="pm-type__soon">Soon</span>
+            <span class="pm-type__icon checkin-icon checkin-icon--news"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22 11 13 2 9z"/></svg></span>
+            <div class="pm-type__name">Channel post</div>
+            <div class="pm-type__price">500K</div>
+          </button>
+          <button class="pm-type is-soon" type="button" disabled>
+            <span class="pm-type__soon">Soon</span>
+            <span class="pm-type__icon checkin-icon checkin-icon--partner"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="9" width="3.5" height="6" rx="1"/><path d="M6 9l8-4.5v15L6 15z"/><path d="M8.5 16l1.5 4"/><path d="M17 9.8a3 3 0 0 1 0 4.4"/><path d="M19.4 7.6a6.2 6.2 0 0 1 0 8.8"/></svg></span>
+            <div class="pm-type__name">Bot broadcast</div>
+            <div class="pm-type__price">500K</div>
+          </button>
+        </div>
+
+        <div class="pm-label">Task details</div>
+        <div class="pm-card">
+          <div class="pm-field">
+            <div class="pm-field__head"><span class="pm-field__name">Title</span><span class="pm-field__count" id="promo-title-count">0/20</span></div>
+            <input class="pm-input" id="promo-title" maxlength="20" placeholder="e.g. Join our channel" autocomplete="off" oninput="promoUpdateForm()">
+          </div>
+          <div class="pm-field">
+            <div class="pm-field__head"><span class="pm-field__name">Description <em>(optional)</em></span><span class="pm-field__count" id="promo-desc-count">0/30</span></div>
+            <input class="pm-input" id="promo-desc" maxlength="30" placeholder="A short line under the title" autocomplete="off" oninput="promoUpdateForm()">
+          </div>
+          <div class="pm-field">
+            <div class="pm-field__head"><span class="pm-field__name">Link</span></div>
+            <input class="pm-input" id="promo-link" maxlength="256" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="https://t.me/yourchannel" oninput="promoUpdateForm()">
+            <div class="pm-hint" id="promo-link-hint">Any link that starts with https://</div>
+          </div>
+          <div class="pm-field">
+            <div class="pm-field__head"><span class="pm-field__name">Executions</span></div>
+            <input class="pm-input" id="promo-executions" inputmode="numeric" autocomplete="off" value="100" oninput="promoUpdateForm()">
+            <div class="pm-chips" id="promo-chips">
+              <button type="button" class="pm-chip" data-n="100" onclick="promoSetExecutions(100)">100</button>
+              <button type="button" class="pm-chip" data-n="500" onclick="promoSetExecutions(500)">500</button>
+              <button type="button" class="pm-chip" data-n="1000" onclick="promoSetExecutions(1000)">1,000</button>
+              <button type="button" class="pm-chip" data-n="2000" onclick="promoSetExecutions(2000)">2,000</button>
+              <button type="button" class="pm-chip" data-n="3000" onclick="promoSetExecutions(3000)">3,000</button>
+              <button type="button" class="pm-chip" data-n="5000" onclick="promoSetExecutions(5000)">5,000</button>
+            </div>
+            <div class="pm-hint" id="promo-exec-hint">Minimum 100 executions</div>
+          </div>
+          <div class="pm-summary">
+            <div class="pm-sum-row"><span>Each player gets</span><b>10 coins</b></div>
+            <div class="pm-sum-row"><span>Price per 100 executions</span><b>50,000 coins</b></div>
+            <div class="pm-sum-row is-total"><span>Total</span><b id="promo-total">50,000 coins</b></div>
+          </div>
+          <button class="pm-submit" id="promo-submit" onclick="promoSubmitTask()" disabled>Pay &amp; Submit</button>
+          <div class="pm-note">The admin reviews every order. A rejected order is refunded in full.</div>
+        </div>
+      </div>
+
+      <div class="pm-panel" id="promo-panel-orders">
+        <div id="promo-orders"></div>
+      </div>
+    </section>
+
     <!-- Friends Page -->
     <section class="page" id="page-friends">
       <div class="page-title">Friends</div>
@@ -5893,95 +5974,6 @@ body.reduce-motion .firefly{
     </div>
   </div>
 
-  <!-- Promotion page (the Advertise card in Tasks → Special): order a Special task, and the user's orders -->
-  <div class="modal-overlay" id="modal-promo" data-no-i18n>
-    <div class="pm-wrap">
-      <div class="pm-head">
-        <button class="pm-back" onclick="closePromoPage()">← Back</button>
-        <div class="pm-title">Promotion</div>
-        <span class="pm-head__spacer"></span>
-      </div>
-      <div class="pm-sub">Tell MinerXRealm players about your project</div>
-      <div class="task-tabs" id="promo-tabs">
-        <div class="task-tab is-active" data-tab="add" onclick="promoSwitchTab('add')">Add</div>
-        <div class="task-tab" data-tab="orders" onclick="promoSwitchTab('orders')">My Orders</div>
-      </div>
-
-      <div class="pm-panel is-active" id="promo-panel-add">
-        <div class="pm-card pm-balance">
-          <img draggable="false" class="pm-balance__icon" src="/Pet%20Coin.webp" alt="">
-          <div class="pm-balance__body">
-            <div class="pm-balance__label">Coins balance</div>
-            <div class="pm-balance__value" id="promo-balance">0</div>
-          </div>
-          <button class="pm-deposit-btn" onclick="openDepositModal()">Deposit</button>
-        </div>
-
-        <div class="pm-label">Choose a format</div>
-        <div class="pm-types">
-          <button class="pm-type is-active" type="button">
-            <span class="pm-type__icon checkin-icon checkin-icon--link"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
-            <div class="pm-type__name">Task</div>
-            <div class="pm-type__price">50K / 100</div>
-          </button>
-          <button class="pm-type is-soon" type="button" disabled>
-            <span class="pm-type__soon">Soon</span>
-            <span class="pm-type__icon checkin-icon checkin-icon--news"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22 11 13 2 9z"/></svg></span>
-            <div class="pm-type__name">Channel post</div>
-            <div class="pm-type__price">500K</div>
-          </button>
-          <button class="pm-type is-soon" type="button" disabled>
-            <span class="pm-type__soon">Soon</span>
-            <span class="pm-type__icon checkin-icon checkin-icon--partner"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="9" width="3.5" height="6" rx="1"/><path d="M6 9l8-4.5v15L6 15z"/><path d="M8.5 16l1.5 4"/><path d="M17 9.8a3 3 0 0 1 0 4.4"/><path d="M19.4 7.6a6.2 6.2 0 0 1 0 8.8"/></svg></span>
-            <div class="pm-type__name">Bot broadcast</div>
-            <div class="pm-type__price">500K</div>
-          </button>
-        </div>
-
-        <div class="pm-label">Task details</div>
-        <div class="pm-card">
-          <div class="pm-field">
-            <div class="pm-field__head"><span class="pm-field__name">Title</span><span class="pm-field__count" id="promo-title-count">0/20</span></div>
-            <input class="pm-input" id="promo-title" maxlength="20" placeholder="e.g. Join our channel" autocomplete="off" oninput="promoUpdateForm()">
-          </div>
-          <div class="pm-field">
-            <div class="pm-field__head"><span class="pm-field__name">Description <em>(optional)</em></span><span class="pm-field__count" id="promo-desc-count">0/30</span></div>
-            <input class="pm-input" id="promo-desc" maxlength="30" placeholder="A short line under the title" autocomplete="off" oninput="promoUpdateForm()">
-          </div>
-          <div class="pm-field">
-            <div class="pm-field__head"><span class="pm-field__name">Link</span></div>
-            <input class="pm-input" id="promo-link" maxlength="256" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="https://t.me/yourchannel" oninput="promoUpdateForm()">
-            <div class="pm-hint" id="promo-link-hint">Any link that starts with https://</div>
-          </div>
-          <div class="pm-field">
-            <div class="pm-field__head"><span class="pm-field__name">Executions</span></div>
-            <input class="pm-input" id="promo-executions" inputmode="numeric" autocomplete="off" value="100" oninput="promoUpdateForm()">
-            <div class="pm-chips" id="promo-chips">
-              <button type="button" class="pm-chip" data-n="100" onclick="promoSetExecutions(100)">100</button>
-              <button type="button" class="pm-chip" data-n="500" onclick="promoSetExecutions(500)">500</button>
-              <button type="button" class="pm-chip" data-n="1000" onclick="promoSetExecutions(1000)">1,000</button>
-              <button type="button" class="pm-chip" data-n="2000" onclick="promoSetExecutions(2000)">2,000</button>
-              <button type="button" class="pm-chip" data-n="3000" onclick="promoSetExecutions(3000)">3,000</button>
-              <button type="button" class="pm-chip" data-n="5000" onclick="promoSetExecutions(5000)">5,000</button>
-            </div>
-            <div class="pm-hint" id="promo-exec-hint">Minimum 100 executions</div>
-          </div>
-          <div class="pm-summary">
-            <div class="pm-sum-row"><span>Each player gets</span><b>10 coins</b></div>
-            <div class="pm-sum-row"><span>Price per 100 executions</span><b>50,000 coins</b></div>
-            <div class="pm-sum-row is-total"><span>Total</span><b id="promo-total">50,000 coins</b></div>
-          </div>
-          <button class="pm-submit" id="promo-submit" onclick="promoSubmitTask()" disabled>Pay &amp; Submit</button>
-          <div class="pm-note">The admin reviews every order. A rejected order is refunded in full.</div>
-        </div>
-      </div>
-
-      <div class="pm-panel" id="promo-panel-orders">
-        <div id="promo-orders"></div>
-      </div>
-    </div>
-  </div>
-
   <!-- Deposit Modal -->
   <div class="modal-overlay" id="modal-deposit">
     <div class="modal-sheet">
@@ -6383,8 +6375,8 @@ function updateBalanceDisplay(u){
   CURRENT_COINS_BALANCE = Number(u.coins) || 0;
   CURRENT_GRAM_BALANCE = Number(u.gram) || 0;
   // the Promotion page shows the balance and checks the price against it (a deposit made from there updates both)
-  var promoPage = document.getElementById('modal-promo');
-  if (promoPage && promoPage.classList.contains('is-open')){
+  var promoPage = document.getElementById('page-promo');
+  if (promoPage && promoPage.classList.contains('is-active')){
     promoRenderBalance();
     promoUpdateForm();
   }
@@ -11014,15 +11006,22 @@ function openPromoPage(){
   promoSwitchTab('add');
   promoRenderBalance();
   promoUpdateForm();
-  openModal('modal-promo');
-  document.getElementById('modal-promo').scrollTop = 0;
+  promoShowPage('page-promo');
+  document.getElementById('page-promo').scrollTop = 0;
 }
+// Back returns to Tasks (still on Special); a tap on the bottom bar leaves the page like any other page
 function closePromoPage(){
-  closeModal('modal-promo');
+  if (document.getElementById('page-promo').classList.contains('is-active')) promoShowPage('page-tasks');
+}
+// only the page changes: the bottom bar keeps Tasks lit, as the page belongs to Tasks
+function promoShowPage(pageId){
+  document.querySelectorAll('.pages > .page').forEach(function(page){
+    page.classList.toggle('is-active', page.id === pageId);
+  });
 }
 function promoSwitchTab(tab){
   document.querySelectorAll('#promo-tabs .task-tab').forEach(function(el){
-    el.classList.toggle('is-active', el.getAttribute('data-tab') === tab);
+    el.classList.toggle('is-active', el.getAttribute('data-pm-tab') === tab);
   });
   document.getElementById('promo-panel-add').classList.toggle('is-active', tab === 'add');
   document.getElementById('promo-panel-orders').classList.toggle('is-active', tab === 'orders');
