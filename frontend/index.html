@@ -1969,6 +1969,9 @@ img[alt="Penguin"].mystery-box__pick-art{ transform:scale(1.45); }
 #page-promo{
   /* the page's secondary text in lavender instead of the app's dim beige */
   --ink-dim:#cdbdfb; --ink-faint:#b3a3e8;
+  /* the app's background stays, dimmed behind the form (it stays in place while the page scrolls, and fades in from
+     the top so there is no edge under the top bar) */
+  background:linear-gradient(180deg, rgba(10,7,20,0), rgba(10,7,20,.6) calc(48px * var(--s)));
 }
 .pm-head{ display:flex; align-items:center; justify-content:space-between; gap:calc(10px * var(--s)); margin-top:calc(10px * var(--s)); }
 .pm-back{
