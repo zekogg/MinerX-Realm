@@ -1938,29 +1938,30 @@ img[alt="Penguin"].mystery-box__pick-art{ transform:scale(1.45); }
 /* the Tasks title and, beside it, the Advertise card (a small purple pill, no glass; its icon a tile like the Check in
    icons). The row keeps the title's own spacing */
 .tasks-head{
-  display:flex; align-items:center; justify-content:space-between; gap:calc(12px * var(--s));
+  display:flex; align-items:center; gap:calc(26px * var(--s));
   margin:calc(10px * var(--s)) calc(2px * var(--s)) calc(16px * var(--s));
 }
 .tasks-head .page-title{ margin:0; flex-shrink:0; }
+/* it takes all the width right of the title, up to the cards' right edge */
 #tasks-advertise-card{
-  min-width:0; gap:calc(8px * var(--s)); cursor:pointer;
-  padding:calc(5px * var(--s)) calc(8px * var(--s)) calc(5px * var(--s)) calc(5px * var(--s));
-  border-radius:calc(13px * var(--s));
+  flex:1; min-width:0; min-height:calc(52px * var(--s)); box-sizing:border-box; gap:calc(10px * var(--s)); cursor:pointer;
+  padding:calc(7px * var(--s)) calc(12px * var(--s)) calc(7px * var(--s)) calc(8px * var(--s));
+  border-radius:calc(16px * var(--s));
   background:linear-gradient(135deg, #8b5cf6, #5b34c4 55%, #3d2290);
   border:1px solid rgba(240,216,120,.55);
   backdrop-filter:none; -webkit-backdrop-filter:none;
-  box-shadow:0 calc(5px * var(--s)) calc(14px * var(--s)) rgba(61,34,144,.45);
+  box-shadow:0 calc(6px * var(--s)) calc(16px * var(--s)) rgba(61,34,144,.45);
 }
 #tasks-advertise-card .add-task-card__icon{
-  width:calc(28px * var(--s)); height:calc(28px * var(--s)); border-radius:calc(9px * var(--s));
+  width:calc(36px * var(--s)); height:calc(36px * var(--s)); border-radius:calc(11px * var(--s));
   background:linear-gradient(145deg, #ffb357, #f07a2a);
 }
-#tasks-advertise-card .add-task-card__icon svg{ width:calc(17px * var(--s)); height:calc(17px * var(--s)); }
+#tasks-advertise-card .add-task-card__icon svg{ width:calc(21px * var(--s)); height:calc(21px * var(--s)); }
 #tasks-advertise-card .add-task-card__title{
-  font-size:calc(13px * var(--s)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  font-size:calc(16px * var(--s)); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
   background:linear-gradient(90deg, #fff3cf, #f0d878 60%, #ffe9b8); -webkit-background-clip:text; background-clip:text;
 }
-#tasks-advertise-card .add-task-card__link{ width:calc(16px * var(--s)); height:calc(16px * var(--s)); }
+#tasks-advertise-card .add-task-card__link{ width:calc(19px * var(--s)); height:calc(19px * var(--s)); }
 #partner-tasks-empty{ margin-top:calc(14px * var(--s)); }
 .add-task-card__icon{
   width:calc(26px * var(--s)); height:calc(26px * var(--s)); border-radius:calc(8px * var(--s)); flex-shrink:0;
