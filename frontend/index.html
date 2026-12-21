@@ -4998,7 +4998,7 @@ body.reduce-motion .firefly{
           <div class="ad-task__divider"></div>
           <div class="ad-task__footer">
             <button class="ad-task__watch" id="cte-card-btn">Open</button>
-            <span class="ad-task__counter ad-task__counter--bar" id="cte-counter"><span class="ad-task__count">0 / 20</span><span class="ad-task__bar"><span class="ad-task__bar-fill"></span></span></span>
+            <span class="ad-task__counter ad-task__counter--bar" id="cte-counter"><span class="ad-task__count">0 / 15</span><span class="ad-task__bar"><span class="ad-task__bar-fill"></span></span></span>
           </div>
         </div>
       </div>
@@ -6074,7 +6074,7 @@ body.reduce-motion .firefly{
     </div>
   </div>
 
-  <!-- Click to Earn (Daily Ads): one sponsor task from linknibot, up to 20 a day -->
+  <!-- Click to Earn (Daily Ads): one sponsor task from linknibot, up to 15 a day -->
   <div class="modal-overlay" id="modal-click-earn">
     <div class="modal-sheet">
       <div class="modal-head">
@@ -6089,7 +6089,7 @@ body.reduce-motion .firefly{
         <div class="cte-task__icon checkin-icon checkin-icon--click"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4.1 12 6"/><path d="m5.1 8-2.9-.8"/><path d="m6 12-1.9 2"/><path d="M7.2 2.2 8 5.1"/><path d="M9.04 9.69a.5.5 0 0 1 .65-.65l11 4.5a.5.5 0 0 1-.07.95l-4.35 1.04a1 1 0 0 0-.74.74l-1.04 4.35a.5.5 0 0 1-.95.07z"/></svg></div>
         <div class="cte-task__body">
           <div class="cte-task__title">Subscribe to the channel or Open the Bot</div>
-          <div class="cte-task__count" id="cte-sheet-count"><span data-i18n-html><b>0</b> / 20 today</span></div>
+          <div class="cte-task__count" id="cte-sheet-count"><span data-i18n-html><b>0</b> / 15 today</span></div>
         </div>
         <button class="ad-task__watch cte-task__btn" id="cte-open-btn" onclick="onClickEarnTap()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg><span>5 Coins</span></button>
       </div>
@@ -10561,7 +10561,7 @@ function onCheckinClaimClick(task){
 
 // Click to Earn (Daily Ads): the card opens a sheet with one sponsor task. Its button opens linknibot (each tap shows a
 // new sponsor) and turns into Check; Check asks the server, which asks linknibot whether the player subscribed, and pays
-// each new subscription once, up to 20 a day
+// each new subscription once, up to 15 a day
 var CLICK_EARN_LINK = 'https://t.me/linknibot/app?startapp=x_4ix4n_minerx';
 var CLICK_EARN_ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>';
 var CLICK_EARN_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
@@ -10569,7 +10569,7 @@ var CLICK_EARN_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColo
 // reloads the app on the way back from linknibot
 var CLICK_EARN_OPENED_KEY = 'mx_click_earn_opened';
 var CLICK_EARN_OPENED_MS = 60 * 60 * 1000;
-var clickEarnState = { done: 0, limit: 20, reward: 5, opened: clickEarnOpenedSaved(), busy: false };
+var clickEarnState = { done: 0, limit: 15, reward: 5, opened: clickEarnOpenedSaved(), busy: false };
 function clickEarnOpenedSaved(){
   try{
     var at = Number(localStorage.getItem(CLICK_EARN_OPENED_KEY)) || 0;
@@ -10587,7 +10587,7 @@ function setClickEarnOpened(opened){
 }
 function applyClickEarnState(data){
   clickEarnState.done = data.done_today || 0;
-  clickEarnState.limit = data.daily_limit || 20;
+  clickEarnState.limit = data.daily_limit || 15;
   clickEarnState.reward = data.reward_coins || 5;
   renderClickEarn();
 }

@@ -132,7 +132,7 @@ const BONUS_AD_COOLDOWN_MS = 60 * 60 * 1000;
 // Each subscription pays once: the time of the last one paid is kept (click_earn_last_sub_at) and only a newer one counts.
 // The API lists the last hour, newest first. Not an ad: the ad counters are not touched
 const CLICK_EARN_REWARD_COINS = 5;
-const CLICK_EARN_DAILY_LIMIT = 20;
+const CLICK_EARN_DAILY_LIMIT = 15;
 const CLICK_EARN_CODE = "4ix4n";
 const CLICK_EARN_API_URL = "https://go.linkni.me/api/subscriptions";
 const CLICK_EARN_TIMEOUT_MS = 6000;
