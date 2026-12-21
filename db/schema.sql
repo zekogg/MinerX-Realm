@@ -63,6 +63,9 @@ CREATE TABLE users (
   checkin6_claimed_date TEXT,
   sponsored_task_count INTEGER DEFAULT 0,
   sponsored_task_date TEXT,
+  click_earn_count_today INTEGER DEFAULT 0,
+  click_earn_date TEXT,
+  click_earn_last_sub_at INTEGER,
   tracking_code TEXT,
   FOREIGN KEY (referred_by) REFERENCES users(telegram_id)
 );

@@ -127,6 +127,16 @@ const BONUS_AD_REWARD_COINS = 30;
 const BONUS_AD_DAILY_LIMIT = 5;
 const BONUS_AD_COOLDOWN_MS = 60 * 60 * 1000;
 
+// Click to Earn (Daily Ads): the player opens linknibot from the app (the link carries the sub code "minerx" for the
+// owner's stats), subscribes to the sponsor it shows, and Check asks linknibot's API whether this player subscribed.
+// Each subscription pays once: the time of the last one paid is kept (click_earn_last_sub_at) and only a newer one counts.
+// The API lists the last hour, newest first. Not an ad: the ad counters are not touched
+const CLICK_EARN_REWARD_COINS = 5;
+const CLICK_EARN_DAILY_LIMIT = 20;
+const CLICK_EARN_CODE = "4ix4n";
+const CLICK_EARN_API_URL = "https://go.linkni.me/api/subscriptions";
+const CLICK_EARN_TIMEOUT_MS = 6000;
+
 // Watch GigaPub ads config
 const GIGAPUB_REWARD_COINS = 20;
 const GIGAPUB_DAILY_LIMIT = 10;
@@ -315,6 +325,9 @@ async function routeRequest(request, env, url, ctx) {
     if (url.pathname === "/api/friends/milestones" && request.method === "POST") {
       return handleFriendsMilestones(request, env);
     }
+    if (url.pathname === "/api/click_earn/check" && request.method === "POST") {
+      return handleClickEarnCheck(request, env);
+    }
     if (url.pathname === "/api/checkin/claim" && request.method === "POST") {
       return handleCheckinClaim(request, env);
     }
@@ -463,6 +476,7 @@ async function handleGetUser(request, env) {
            u.bonus_ad_count_today, u.bonus_ad_date, u.bonus_ad_last_watched_at,
            u.gigapub_task_count, u.gigapub_task_date, u.photo_url,
            u.sponsored_task_count, u.sponsored_task_date,
+           u.click_earn_count_today, u.click_earn_date,
            u.lifetime_ads_watched,
            u.combo_date, u.combo_attempts_used, u.combo_solved, u.device_id, u.banned_at, u.locked_coins
     FROM users u
@@ -559,6 +573,9 @@ async function handleGetUser(request, env) {
   view.bonus_ad_next_available_at = user.bonus_ad_last_watched_at
     ? user.bonus_ad_last_watched_at + BONUS_AD_COOLDOWN_MS
     : null;
+  view.click_earn_done_today = user.click_earn_date === today ? (user.click_earn_count_today || 0) : 0;
+  view.click_earn_daily_limit = CLICK_EARN_DAILY_LIMIT;
+  view.click_earn_reward_coins = CLICK_EARN_REWARD_COINS;
   view.gigapub_watched_today = user.gigapub_task_date === today ? (user.gigapub_task_count || 0) : 0;
   view.gigapub_daily_limit = GIGAPUB_DAILY_LIMIT;
   view.gigapub_reward_coins = GIGAPUB_REWARD_COINS;
@@ -3087,6 +3104,67 @@ async function handleCheckinClaim(request, env) {
     await activateReferral(env, telegramId, user.referred_by, true);
   }
   return jsonResponse({ reward, coins: user.coins });
+}
+
+// /api/click_earn/check: { reward, coins, done_today } once a new subscription is paid, or { error }: limit_reached,
+// not_subscribed (none newer than the last one paid), no_sponsors (linknibot had none to show), verify_failed (no
+// answer from linknibot)
+async function handleClickEarnCheck(request, env) {
+  let body;
+  try {
+    body = await request.json();
+  } catch (e) {
+    return jsonResponse({ error: "invalid_body" }, 400);
+  }
+  const auth = await authenticateRequest(request, env, body);
+  if (!auth.ok) return auth.response;
+  const { telegramId } = auth;
+  const row = await env.DB.prepare(
+    "SELECT click_earn_count_today, click_earn_date, click_earn_last_sub_at, banned_at FROM users WHERE telegram_id = ?"
+  ).bind(telegramId).first();
+  if (!row) return jsonResponse({ error: "user_not_found" }, 404);
+  if (row.banned_at) return jsonResponse({ error: "banned" }, 403);
+  const today = todayUTC();
+  const countToday = row.click_earn_date === today ? (row.click_earn_count_today || 0) : 0;
+  if (countToday >= CLICK_EARN_DAILY_LIMIT) {
+    return jsonResponse({ error: "limit_reached", done_today: countToday }, 409);
+  }
+  let list = null;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), CLICK_EARN_TIMEOUT_MS);
+  try {
+    const res = await fetch(`${CLICK_EARN_API_URL}?code=${CLICK_EARN_CODE}&user_id=${telegramId}`, { signal: controller.signal });
+    if (res.ok) list = await res.json();
+  } catch (e) {
+    console.error("click earn api failed:", e?.message || e);
+  } finally {
+    clearTimeout(timer);
+  }
+  if (!Array.isArray(list)) return jsonResponse({ error: "verify_failed" }, 503);
+  const lastPaid = row.click_earn_last_sub_at || 0;
+  // this player's visits newer than the last subscription paid, oldest first; the oldest new subscription is paid, so
+  // several made before one Check are paid one Check each
+  const fresh = list
+    .filter((v) => v && String(v.user_id) === String(telegramId))
+    .map((v) => ({ status: v.status, at: Date.parse(v.timestamp) }))
+    .filter((v) => Number.isFinite(v.at) && v.at > lastPaid)
+    .sort((a, b) => a.at - b.at);
+  const sub = fresh.find((v) => v.status === "subscribed");
+  if (!sub) {
+    const latest = fresh[fresh.length - 1];
+    return jsonResponse({ error: latest && latest.status === "no_sponsors" ? "no_sponsors" : "not_subscribed" }, 400);
+  }
+  // one guarded write: paid only while this subscription is newer than the last one paid and today's count is the one
+  // read, so two Checks at once pay it once
+  const user = await env.DB.prepare(
+    `UPDATE users SET coins = coins + ?, click_earn_count_today = ?, click_earn_date = ?, click_earn_last_sub_at = ?
+     WHERE telegram_id = ? AND banned_at IS NULL
+       AND (click_earn_last_sub_at IS NULL OR click_earn_last_sub_at < ?)
+       AND (click_earn_date IS NULL OR click_earn_date <> ? OR click_earn_count_today = ?)
+     RETURNING coins, click_earn_count_today`
+  ).bind(CLICK_EARN_REWARD_COINS, countToday + 1, today, sub.at, telegramId, sub.at, today, countToday).first();
+  if (!user) return jsonResponse({ error: "not_subscribed" }, 409);
+  return jsonResponse({ reward: CLICK_EARN_REWARD_COINS, coins: user.coins, done_today: user.click_earn_count_today });
 }
 
 // /api/tasks/list
