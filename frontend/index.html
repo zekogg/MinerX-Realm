@@ -2256,6 +2256,9 @@ body:has(#page-promo.is-active) .fireflies{ display:none; }
 .checkin-icon--click{ background:linear-gradient(145deg, #ffd25e, #f09a1f); }
 /* Click to Earn: its card in Daily Ads opens a bottom sheet with one large sponsor task */
 .cte-card{ cursor:pointer; }
+/* the title fills the head, so a longer translation has room before it shrinks */
+#modal-click-earn .modal-head__title-wrap{ flex:1; min-width:0; }
+#modal-click-earn .modal-head__title{ flex:1; min-width:0; }
 .cte-head-icon{ width:calc(32px * var(--s)); height:calc(32px * var(--s)); border-radius:calc(10px * var(--s)); flex-shrink:0; display:flex; align-items:center; justify-content:center; }
 .cte-task{
   display:flex; align-items:center; gap:calc(12px * var(--s));
@@ -4966,17 +4969,17 @@ body.reduce-motion .firefly{
             <span class="ad-task__counter ad-task__counter--bar" id="bonus-ad-counter"><span class="ad-task__count">0 / 5</span><span class="ad-task__bar"><span class="ad-task__bar-fill"></span></span></span>
           </div>
         </div>
-        <div class="card ad-task cte-card" onclick="openModal('modal-click-earn')">
+        <div class="card ad-task cte-card" onclick="openClickEarn()">
           <div class="ad-task__icon checkin-icon checkin-icon--click"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4.1 12 6"/><path d="m5.1 8-2.9-.8"/><path d="m6 12-1.9 2"/><path d="M7.2 2.2 8 5.1"/><path d="M9.04 9.69a.5.5 0 0 1 .65-.65l11 4.5a.5.5 0 0 1-.07.95l-4.35 1.04a1 1 0 0 0-.74.74l-1.04 4.35a.5.5 0 0 1-.95.07z"/></svg></div>
           <div class="ad-task__title">Click to Earn</div>
           <div class="ad-task__meta">
             <img loading="lazy" draggable="false" src="/Pet%20Coin.webp" alt="Coin" class="icon-coin" style="width:calc(18px * var(--s));height:calc(18px * var(--s));flex-shrink:0;vertical-align:middle;">
             <span class="ad-task__reward">+5 / Tap</span>
-            <span class="ad-task__avail">Sponsor tasks</span>
+            <span class="ad-task__avail" id="cte-avail">Sponsor tasks</span>
           </div>
           <div class="ad-task__divider"></div>
           <div class="ad-task__footer">
-            <button class="ad-task__watch">Open</button>
+            <button class="ad-task__watch" id="cte-card-btn">Open</button>
             <span class="ad-task__counter ad-task__counter--bar" id="cte-counter"><span class="ad-task__count">0 / 20</span><span class="ad-task__bar"><span class="ad-task__bar-fill"></span></span></span>
           </div>
         </div>
@@ -6084,12 +6087,9 @@ body.reduce-motion .firefly{
         <div class="cte-task__icon checkin-icon checkin-icon--click"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4.1 12 6"/><path d="m5.1 8-2.9-.8"/><path d="m6 12-1.9 2"/><path d="M7.2 2.2 8 5.1"/><path d="M9.04 9.69a.5.5 0 0 1 .65-.65l11 4.5a.5.5 0 0 1-.07.95l-4.35 1.04a1 1 0 0 0-.74.74l-1.04 4.35a.5.5 0 0 1-.95.07z"/></svg></div>
         <div class="cte-task__body">
           <div class="cte-task__title">Subscribe to the channel or Open the Bot</div>
-          <div class="cte-task__count" id="cte-sheet-count" data-i18n-html><b>0</b> / 20 today</div>
+          <div class="cte-task__count" id="cte-sheet-count"><span data-i18n-html><b>0</b> / 20 today</span></div>
         </div>
-        <button class="ad-task__watch cte-task__btn" id="cte-open-btn">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>
-          <span>5 Coins</span>
-        </button>
+        <button class="ad-task__watch cte-task__btn" id="cte-open-btn" onclick="onClickEarnTap()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg><span>5 Coins</span></button>
       </div>
       <div class="cte-note">Every tap shows a new sponsor. Coins are credited after the sponsor confirms the subscription. Do not leave right away.</div>
     </div>
@@ -6831,6 +6831,11 @@ function fetchUserData(){
       daily_limit: data.user.bonus_ad_daily_limit,
       reward_coins: data.user.bonus_ad_reward_coins,
       next_available_at: data.user.bonus_ad_next_available_at
+    });
+    applyClickEarnState({
+      done_today: data.user.click_earn_done_today,
+      daily_limit: data.user.click_earn_daily_limit,
+      reward_coins: data.user.click_earn_reward_coins
     });
     applyGigapubState({
       watched_today: data.user.gigapub_watched_today,
@@ -10551,6 +10556,101 @@ function onCheckinClaimClick(task){
     renderCheckinButton(task);
   });
 }
+
+// Click to Earn (Daily Ads): the card opens a sheet with one sponsor task. Its button opens linknibot (each tap shows a
+// new sponsor) and turns into Check; Check, or coming back to the app with the sheet open, asks the server, which asks
+// linknibot whether the player subscribed, and pays each new subscription once, up to 20 a day
+var CLICK_EARN_LINK = 'https://t.me/linknibot/app?startapp=x_4ix4n_minerx';
+var CLICK_EARN_ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>';
+var CLICK_EARN_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+var clickEarnState = { done: 0, limit: 20, reward: 5, opened: false, busy: false };
+function applyClickEarnState(data){
+  clickEarnState.done = data.done_today || 0;
+  clickEarnState.limit = data.daily_limit || 20;
+  clickEarnState.reward = data.reward_coins || 5;
+  renderClickEarn();
+}
+function renderClickEarn(){
+  var st = clickEarnState, full = st.done >= st.limit;
+  renderAdCounter(document.getElementById('cte-counter'), st.done, st.limit);
+  var avail = document.getElementById('cte-avail');
+  if (avail) avail.textContent = full ? 'Come Back Tomorrow' : 'Sponsor tasks';
+  var cardBtn = document.getElementById('cte-card-btn');
+  if (cardBtn) cardBtn.classList.toggle('is-claimed', full);
+  var count = document.getElementById('cte-sheet-count');
+  if (count && count.__done !== st.done){
+    count.__done = st.done;
+    count.innerHTML = '<span data-i18n-html><b>' + st.done + '</b> / ' + st.limit + ' today</span>';
+  }
+  var btn = document.getElementById('cte-open-btn');
+  if (!btn) return;
+  if (st.busy){ setButtonBusy(btn, true); return; }
+  setButtonBusy(btn, false);
+  btn.disabled = full;
+  btn.classList.toggle('is-claimed', full);
+  var html = full ? '<span>Done</span>'
+    : st.opened ? CLICK_EARN_CHECK + '<span>Check</span>'
+    : CLICK_EARN_ARROW + '<span>' + st.reward + ' Coins</span>';
+  if (btn.__html !== html){ btn.__html = html; btn.innerHTML = html; }
+}
+function openClickEarn(){
+  renderClickEarn();
+  openModal('modal-click-earn');
+}
+function onClickEarnTap(){
+  var st = clickEarnState;
+  if (st.busy || st.done >= st.limit) return;
+  if (st.opened){ checkClickEarn(false); return; }
+  st.opened = true;
+  renderClickEarn();
+  var tg = window.Telegram && window.Telegram.WebApp;
+  if (tg && tg.openTelegramLink) tg.openTelegramLink(CLICK_EARN_LINK);
+  else window.open(CLICK_EARN_LINK, '_blank');
+}
+// quiet: the check made on coming back to the app, which says nothing when the subscription is not confirmed yet
+function checkClickEarn(quiet){
+  var st = clickEarnState;
+  var initData = getTelegramInitData();
+  if (st.busy || !initData) return;
+  st.busy = true;
+  renderClickEarn();
+  fetch('/api/click_earn/check', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ initData: initData })
+  })
+  .then(function(res){ return res.json().then(function(data){ return { ok: res.ok, data: data }; }); })
+  .then(function(r){
+    st.busy = false;
+    var err = r.ok ? null : (r.data && r.data.error);
+    if (!err){
+      st.opened = false;
+      st.done = r.data.done_today || st.done + 1;
+      updateBalanceDisplay({ coins: r.data.coins, gram: CURRENT_GRAM_BALANCE });
+      showAppToast({ title: 'Click to Earn', icon: PRIZE_ICON_URLS.coins, amount: '+' + r.data.reward + ' Coins' });
+    } else if (err === 'limit_reached'){
+      st.opened = false;
+      st.done = r.data.done_today || st.limit;
+    } else if (err === 'no_sponsors'){
+      st.opened = false;
+      showBuyErrorToast('No sponsors right now. Try again later', { title: 'Click to Earn' });
+    } else if (!quiet){
+      showBuyErrorToast(err === 'not_subscribed' ? 'Subscription not confirmed yet. Subscribe, then tap Check' : 'Try again later', { title: 'Click to Earn' });
+    }
+    renderClickEarn();
+  })
+  .catch(function(e){
+    console.error('click earn check failed:', e);
+    st.busy = false;
+    renderClickEarn();
+  });
+}
+document.addEventListener('visibilitychange', function(){
+  if (document.visibilityState !== 'visible' || !clickEarnState.opened) return;
+  var sheet = document.getElementById('modal-click-earn');
+  if (!sheet || !sheet.classList.contains('is-open')) return;
+  setTimeout(function(){ if (clickEarnState.opened && document.visibilityState === 'visible') checkClickEarn(true); }, 1500);
+});
 
 // Partner / Special Tasks
 // Join opens the link; Check unlocks 3 s after it (counted only while the app is visible, so it waits for the
