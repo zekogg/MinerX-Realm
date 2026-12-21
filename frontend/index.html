@@ -2256,6 +2256,8 @@ body:has(#page-promo.is-active) .fireflies{ display:none; }
 .checkin-icon--click{ background:linear-gradient(145deg, #ffd25e, #f09a1f); }
 /* Click to Earn: its card in Daily Ads opens a bottom sheet with one large sponsor task */
 .cte-card{ cursor:pointer; }
+/* silver secondary text, like the Promotion page */
+.cte-card, #modal-click-earn{ --ink-dim:#c9c6d4; --ink-faint:#9a96a8; }
 /* the title fills the head, so a longer translation has room before it shrinks */
 #modal-click-earn .modal-head__title-wrap{ flex:1; min-width:0; }
 #modal-click-earn .modal-head__title{ flex:1; min-width:0; }
@@ -4969,20 +4971,6 @@ body.reduce-motion .firefly{
             <span class="ad-task__counter ad-task__counter--bar" id="bonus-ad-counter"><span class="ad-task__count">0 / 5</span><span class="ad-task__bar"><span class="ad-task__bar-fill"></span></span></span>
           </div>
         </div>
-        <div class="card ad-task cte-card" onclick="openClickEarn()">
-          <div class="ad-task__icon checkin-icon checkin-icon--click"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4.1 12 6"/><path d="m5.1 8-2.9-.8"/><path d="m6 12-1.9 2"/><path d="M7.2 2.2 8 5.1"/><path d="M9.04 9.69a.5.5 0 0 1 .65-.65l11 4.5a.5.5 0 0 1-.07.95l-4.35 1.04a1 1 0 0 0-.74.74l-1.04 4.35a.5.5 0 0 1-.95.07z"/></svg></div>
-          <div class="ad-task__title">Click to Earn</div>
-          <div class="ad-task__meta">
-            <img loading="lazy" draggable="false" src="/Pet%20Coin.webp" alt="Coin" class="icon-coin" style="width:calc(18px * var(--s));height:calc(18px * var(--s));flex-shrink:0;vertical-align:middle;">
-            <span class="ad-task__reward">+5 / Tap</span>
-            <span class="ad-task__avail" id="cte-avail">Sponsor tasks</span>
-          </div>
-          <div class="ad-task__divider"></div>
-          <div class="ad-task__footer">
-            <button class="ad-task__watch" id="cte-card-btn">Open</button>
-            <span class="ad-task__counter ad-task__counter--bar" id="cte-counter"><span class="ad-task__count">0 / 20</span><span class="ad-task__bar"><span class="ad-task__bar-fill"></span></span></span>
-          </div>
-        </div>
         <div class="card ad-task">
           <div class="ad-task__icon">
             <img loading="lazy" draggable="false" src="/GigaPub%20icon.webp" alt="GigaPub" style="width:100%;height:100%;object-fit:cover;border-radius:calc(10px * var(--s));">
@@ -4997,6 +4985,20 @@ body.reduce-motion .firefly{
           <div class="ad-task__footer">
             <button class="ad-task__watch" id="gigapub-task-watch-btn" onclick="onWatchGigapubClick()">Watch</button>
             <span class="ad-task__counter ad-task__counter--bar" id="gigapub-task-counter"><span class="ad-task__count">0 / 10</span><span class="ad-task__bar"><span class="ad-task__bar-fill"></span></span></span>
+          </div>
+        </div>
+        <div class="card ad-task cte-card" onclick="openClickEarn()">
+          <div class="ad-task__icon checkin-icon checkin-icon--click"><svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4.1 12 6"/><path d="m5.1 8-2.9-.8"/><path d="m6 12-1.9 2"/><path d="M7.2 2.2 8 5.1"/><path d="M9.04 9.69a.5.5 0 0 1 .65-.65l11 4.5a.5.5 0 0 1-.07.95l-4.35 1.04a1 1 0 0 0-.74.74l-1.04 4.35a.5.5 0 0 1-.95.07z"/></svg></div>
+          <div class="ad-task__title">Click to Earn</div>
+          <div class="ad-task__meta">
+            <img loading="lazy" draggable="false" src="/Pet%20Coin.webp" alt="Coin" class="icon-coin" style="width:calc(18px * var(--s));height:calc(18px * var(--s));flex-shrink:0;vertical-align:middle;">
+            <span class="ad-task__reward">+5 / Tap</span>
+            <span class="ad-task__avail" id="cte-avail">Sponsor tasks</span>
+          </div>
+          <div class="ad-task__divider"></div>
+          <div class="ad-task__footer">
+            <button class="ad-task__watch" id="cte-card-btn">Open</button>
+            <span class="ad-task__counter ad-task__counter--bar" id="cte-counter"><span class="ad-task__count">0 / 20</span><span class="ad-task__bar"><span class="ad-task__bar-fill"></span></span></span>
           </div>
         </div>
       </div>
@@ -10563,7 +10565,26 @@ function onCheckinClaimClick(task){
 var CLICK_EARN_LINK = 'https://t.me/linknibot/app?startapp=x_4ix4n_minerx';
 var CLICK_EARN_ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>';
 var CLICK_EARN_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
-var clickEarnState = { done: 0, limit: 20, reward: 5, opened: false, busy: false };
+// the tap is also kept on the device for an hour (linknibot lists the last hour), so Check stays when Telegram
+// reloads the app on the way back from linknibot
+var CLICK_EARN_OPENED_KEY = 'mx_click_earn_opened';
+var CLICK_EARN_OPENED_MS = 60 * 60 * 1000;
+var clickEarnState = { done: 0, limit: 20, reward: 5, opened: clickEarnOpenedSaved(), busy: false };
+function clickEarnOpenedSaved(){
+  try{
+    var at = Number(localStorage.getItem(CLICK_EARN_OPENED_KEY)) || 0;
+    if (at && Date.now() - at < CLICK_EARN_OPENED_MS) return true;
+    if (at) localStorage.removeItem(CLICK_EARN_OPENED_KEY);
+  }catch(e){}
+  return false;
+}
+function setClickEarnOpened(opened){
+  clickEarnState.opened = opened;
+  try{
+    if (opened) localStorage.setItem(CLICK_EARN_OPENED_KEY, String(Date.now()));
+    else localStorage.removeItem(CLICK_EARN_OPENED_KEY);
+  }catch(e){}
+}
 function applyClickEarnState(data){
   clickEarnState.done = data.done_today || 0;
   clickEarnState.limit = data.daily_limit || 20;
@@ -10594,14 +10615,18 @@ function renderClickEarn(){
   if (btn.__html !== html){ btn.__html = html; btn.innerHTML = html; }
 }
 function openClickEarn(){
+  // an hour old tap no longer shows on linknibot's list
+  if (clickEarnState.opened && !clickEarnOpenedSaved()) clickEarnState.opened = false;
   renderClickEarn();
   openModal('modal-click-earn');
+  // a tap made before the app was reloaded: checked quietly as the sheet opens
+  if (clickEarnState.opened && clickEarnState.done < clickEarnState.limit) checkClickEarn(true);
 }
 function onClickEarnTap(){
   var st = clickEarnState;
   if (st.busy || st.done >= st.limit) return;
   if (st.opened){ checkClickEarn(false); return; }
-  st.opened = true;
+  setClickEarnOpened(true);
   renderClickEarn();
   var tg = window.Telegram && window.Telegram.WebApp;
   if (tg && tg.openTelegramLink) tg.openTelegramLink(CLICK_EARN_LINK);
@@ -10624,15 +10649,15 @@ function checkClickEarn(quiet){
     st.busy = false;
     var err = r.ok ? null : (r.data && r.data.error);
     if (!err){
-      st.opened = false;
+      setClickEarnOpened(false);
       st.done = r.data.done_today || st.done + 1;
       updateBalanceDisplay({ coins: r.data.coins, gram: CURRENT_GRAM_BALANCE });
       showAppToast({ title: 'Click to Earn', icon: PRIZE_ICON_URLS.coins, amount: '+' + r.data.reward + ' Coins' });
     } else if (err === 'limit_reached'){
-      st.opened = false;
+      setClickEarnOpened(false);
       st.done = r.data.done_today || st.limit;
     } else if (err === 'no_sponsors'){
-      st.opened = false;
+      setClickEarnOpened(false);
       showBuyErrorToast('No sponsors right now. Try again later', { title: 'Click to Earn' });
     } else if (!quiet){
       showBuyErrorToast(err === 'not_subscribed' ? 'Subscription not confirmed yet. Subscribe, then tap Check' : 'Try again later', { title: 'Click to Earn' });
