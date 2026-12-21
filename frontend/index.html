@@ -10560,8 +10560,8 @@ function onCheckinClaimClick(task){
 }
 
 // Click to Earn (Daily Ads): the card opens a sheet with one sponsor task. Its button opens linknibot (each tap shows a
-// new sponsor) and turns into Check; Check, or coming back to the app with the sheet open, asks the server, which asks
-// linknibot whether the player subscribed, and pays each new subscription once, up to 20 a day
+// new sponsor) and turns into Check; Check asks the server, which asks linknibot whether the player subscribed, and pays
+// each new subscription once, up to 20 a day
 var CLICK_EARN_LINK = 'https://t.me/linknibot/app?startapp=x_4ix4n_minerx';
 var CLICK_EARN_ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>';
 var CLICK_EARN_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
@@ -10616,8 +10616,10 @@ function renderClickEarn(){
     : CLICK_EARN_ARROW + '<span>' + st.reward + ' Coins</span>';
   if (btn.__html !== html){ btn.__html = html; btn.innerHTML = html; }
 }
-// linknibot not answering: Check waits a minute (kept on the device), counted down on the button
+// a wait counted down on the button (kept on the device): 15 s after a Check that is not confirmed or finds no sponsor,
+// a minute when linknibot does not answer
 var CLICK_EARN_WAIT_KEY = 'mx_click_earn_wait';
+var CLICK_EARN_FAIL_WAIT_MS = 15 * 1000;
 var CLICK_EARN_RETRY_MS = 60 * 1000;
 var clickEarnWaitTimer = null;
 function clickEarnWaitLeft(){
@@ -10625,8 +10627,8 @@ function clickEarnWaitLeft(){
   try{ until = Number(localStorage.getItem(CLICK_EARN_WAIT_KEY)) || 0; }catch(e){}
   return Math.max(0, Math.ceil((until - Date.now()) / 1000));
 }
-function startClickEarnWait(){
-  try{ localStorage.setItem(CLICK_EARN_WAIT_KEY, String(Date.now() + CLICK_EARN_RETRY_MS)); }catch(e){}
+function startClickEarnWait(ms){
+  try{ localStorage.setItem(CLICK_EARN_WAIT_KEY, String(Date.now() + ms)); }catch(e){}
   ensureClickEarnWaitTimer();
 }
 function ensureClickEarnWaitTimer(){
@@ -10651,23 +10653,20 @@ function openClickEarn(){
   ensureClickEarnWaitTimer();
   renderClickEarn();
   openModal('modal-click-earn');
-  // a tap made before the app was reloaded: checked quietly as the sheet opens
-  if (clickEarnState.opened && clickEarnState.done < clickEarnState.limit && clickEarnWaitLeft() <= 0) checkClickEarn(true);
 }
 function onClickEarnTap(){
   var st = clickEarnState;
   if (st.busy || st.done >= st.limit || clickEarnWaitLeft() > 0) return;
-  if (st.opened){ checkClickEarn(false); return; }
+  if (st.opened){ checkClickEarn(); return; }
   setClickEarnOpened(true);
   renderClickEarn();
   var tg = window.Telegram && window.Telegram.WebApp;
   if (tg && tg.openTelegramLink) tg.openTelegramLink(CLICK_EARN_LINK);
   else window.open(CLICK_EARN_LINK, '_blank');
 }
-// quiet: the check made on coming back to the app (or as the sheet opens after a reload). Not confirmed: a quiet check
-// keeps Check (linknibot may need a few seconds), a tapped Check goes back to the start for a new sponsor (a late
-// subscription is still paid by the next Check, oldest first); linknibot not answering keeps Check after a minute
-function checkClickEarn(quiet){
+// Not confirmed or no sponsor: back to the start for a new sponsor after 15 s (a late subscription is still paid by the
+// next Check, oldest first); linknibot not answering: Check again after a minute
+function checkClickEarn(){
   var st = clickEarnState;
   var initData = getTelegramInitData();
   if (st.busy || !initData || clickEarnWaitLeft() > 0) return;
@@ -10690,34 +10689,24 @@ function checkClickEarn(quiet){
     } else if (err === 'limit_reached'){
       setClickEarnOpened(false);
       st.done = r.data.done_today || st.limit;
-    } else if (err === 'no_sponsors'){
+    } else if (err === 'no_sponsors' || err === 'not_subscribed'){
       setClickEarnOpened(false);
-      clickEarnFailToast('No sponsors right now. Try again later');
-    } else if (err === 'not_subscribed'){
-      if (!quiet){
-        setClickEarnOpened(false);
-        clickEarnFailToast('Subscription not confirmed. Tap to open a new sponsor');
-      }
+      startClickEarnWait(CLICK_EARN_FAIL_WAIT_MS);
+      clickEarnFailToast(err === 'no_sponsors' ? 'No sponsors right now. Try again later' : 'Subscription not confirmed. Tap to open a new sponsor');
     } else {
-      startClickEarnWait();
-      if (!quiet) clickEarnFailToast('Try again in a minute');
+      startClickEarnWait(CLICK_EARN_RETRY_MS);
+      clickEarnFailToast('Try again in a minute');
     }
     renderClickEarn();
   })
   .catch(function(e){
     console.error('click earn check failed:', e);
     st.busy = false;
-    startClickEarnWait();
-    if (!quiet) clickEarnFailToast('Try again in a minute');
+    startClickEarnWait(CLICK_EARN_RETRY_MS);
+    clickEarnFailToast('Try again in a minute');
     renderClickEarn();
   });
 }
-document.addEventListener('visibilitychange', function(){
-  if (document.visibilityState !== 'visible' || !clickEarnState.opened) return;
-  var sheet = document.getElementById('modal-click-earn');
-  if (!sheet || !sheet.classList.contains('is-open')) return;
-  setTimeout(function(){ if (clickEarnState.opened && document.visibilityState === 'visible') checkClickEarn(true); }, 1500);
-});
 
 // Partner / Special Tasks
 // Join opens the link; Check unlocks 3 s after it (counted only while the app is visible, so it waits for the
