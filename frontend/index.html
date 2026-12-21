@@ -10616,7 +10616,7 @@ function renderClickEarn(){
     : CLICK_EARN_ARROW + '<span>' + st.reward + ' Coins</span>';
   if (btn.__html !== html){ btn.__html = html; btn.innerHTML = html; }
 }
-// a wait counted down on the button (kept on the device): 15 s after a Check that is not confirmed, 10 minutes when no
+// a wait counted down on the button (kept on the device): 15 s after a Check, paid or not confirmed, 10 minutes when no
 // sponsor is left (the player has done the ones linknibot has now; new ones come over hours), a minute when linknibot
 // does not answer
 var CLICK_EARN_WAIT_KEY = 'mx_click_earn_wait';
@@ -10686,6 +10686,7 @@ function checkClickEarn(){
     if (!err){
       setClickEarnOpened(false);
       st.done = r.data.done_today || st.done + 1;
+      if (st.done < st.limit) startClickEarnWait(CLICK_EARN_FAIL_WAIT_MS);
       updateBalanceDisplay({ coins: r.data.coins, gram: CURRENT_GRAM_BALANCE });
       showAppToast({ title: 'Click to Earn', icon: PRIZE_ICON_URLS.coins, amount: '+' + r.data.reward + ' Coins' });
     } else if (err === 'limit_reached'){
