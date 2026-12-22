@@ -2276,6 +2276,12 @@ body:has(#page-promo.is-active) .fireflies{ display:none; }
 .cte-task__count b{ color:var(--ink-dim); }
 .cte-task__btn{ display:inline-flex; align-items:center; gap:calc(5px * var(--s)); padding:calc(9px * var(--s)) calc(12px * var(--s)); font-size:calc(10.5px * var(--s)); white-space:nowrap; }
 .cte-task__btn svg{ width:calc(13px * var(--s)); height:calc(13px * var(--s)); flex-shrink:0; }
+.cte-steps{ margin-top:calc(14px * var(--s)); display:flex; flex-direction:column; gap:calc(9px * var(--s)); }
+.cte-steps__title{ font-weight:800; font-size:calc(12px * var(--s)); color:var(--ink); }
+.cte-step{ display:flex; align-items:flex-start; gap:calc(9px * var(--s)); }
+.cte-step__num{ flex-shrink:0; width:calc(19px * var(--s)); height:calc(19px * var(--s)); border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:calc(10px * var(--s)); font-weight:800; color:#2a1a05; background:linear-gradient(145deg, #ffd25e, #f09a1f); }
+.cte-step__text{ flex:1; min-width:0; font-size:calc(11px * var(--s)); line-height:1.55; padding-top:calc(1px * var(--s)); color:var(--ink-dim); }
+.cte-step__text b{ color:var(--ink); }
 .cte-note{ margin-top:calc(12px * var(--s)); font-size:calc(10px * var(--s)); line-height:1.6; color:var(--ink-faint); text-align:center; }
 .partner-task__btn:disabled:not(.is-claimed){ opacity:.5; }
 /* a used gate (Chest, Spin, Gifts, Dice, Plinko): a clock and the time left to 00:00 UTC drawn over the button's own label,
@@ -6093,7 +6099,13 @@ body.reduce-motion .firefly{
         </div>
         <button class="ad-task__watch cte-task__btn" id="cte-open-btn" onclick="onClickEarnTap()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg><span>5 Coins</span></button>
       </div>
-      <div class="cte-note">Every tap shows a new sponsor. Coins are credited after the sponsor confirms the subscription. Do not leave right away.</div>
+      <div class="cte-steps">
+        <div class="cte-steps__title">How to complete:</div>
+        <div class="cte-step"><span class="cte-step__num">1</span><span class="cte-step__text">Tap the button and pass the human check</span></div>
+        <div class="cte-step"><span class="cte-step__num">2</span><span class="cte-step__text">You'll be sent to a channel or a bot: join the channel, or open the bot and tap Start</span></div>
+        <div class="cte-step"><span class="cte-step__num">3</span><span class="cte-step__text" data-i18n-html>Come back here and tap <b>Check</b></span></div>
+      </div>
+      <div class="cte-note">Don't leave the channel or block the bot, or the task may not count.</div>
     </div>
   </div>
 
