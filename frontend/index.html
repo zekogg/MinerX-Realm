@@ -589,8 +589,8 @@ function i18nPick(ev, code){
   --stone-border:  rgba(196,181,253,.14);
   --stone-border-2:rgba(196,181,253,.22);
   --ink:           #f5efe6;
-  --ink-dim:       #b6a996;
-  --ink-faint:     #7c6f5f;
+  --ink-dim:       #c9c6d4;
+  --ink-faint:     #9a96a8;
   --success:       #6fbf73;
   --danger:        #d9634f;
   --radius-lg:     calc(26px * var(--s));
@@ -646,7 +646,7 @@ function i18nPick(ev, code){
   --c-nav-pets-pod-2: #a56cf0;
   --c-coin-balance-usdt:  #6fbf73;
   --c-rate-pill-bg:   rgba(245,239,230,.06);
-  --c-rate-pill-text: #b6a996;
+  --c-rate-pill-text: #c9c6d4;
   --c-streakcard-flame:      #ff8a3d;
   --c-streakcard-daybadge:   #ff8a3d;
   --c-streakcard-day-bg:     rgba(111,191,115,.16);
@@ -666,7 +666,6 @@ function i18nPick(ev, code){
   --c-qa-convert: #4a9eff;
   --c-qa-withdraw:#6fbf73;
   --c-qa-free-pet:     #a56cf0;
-  --c-qa-history: #7c6f5f;
   --c-profile-ring: rgba(245,239,230,.14);
   --c-topbar-badge-bg:      rgba(20,15,36,.82);
   --c-topbar-badge-text:    #ffffff;
@@ -954,6 +953,41 @@ img{ -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; poi
   pointer-events:none;
 }
 
+/* Fireflies */
+.fireflies{
+  position:absolute; inset:0;
+  overflow:hidden;
+  pointer-events:none;
+  z-index:1;
+}
+.firefly{
+  position:absolute;
+  border-radius:50%;
+  background:#ffd77a;
+  box-shadow:
+    0 0 calc(6px * var(--s)) calc(2px * var(--s)) rgba(255,196,84,.85),
+    0 0 calc(14px * var(--s)) calc(6px * var(--s)) rgba(255,196,84,.3);
+  opacity:0;
+  animation-name:firefly-float, firefly-blink;
+  animation-timing-function:ease-in-out, ease-in-out;
+  animation-iteration-count:infinite, infinite;
+}
+@keyframes firefly-float{
+  0%{   transform:translateY(0) translateX(0); }
+  50%{  transform:translateY(-58vh) translateX(var(--drift)); }
+  100%{ transform:translateY(-118vh) translateX(0); }
+}
+@keyframes firefly-blink{
+  0%,100%{ opacity:0; }
+  15%{ opacity:.9; }
+  40%{ opacity:.2; }
+  60%{ opacity:.85; }
+  85%{ opacity:.15; }
+}
+/* not on Realm (kept light: its pets already move) nor on the Promotion page; still while a window covers them */
+body:has(#page-realm.is-active) .fireflies, body:has(#page-promo.is-active) .fireflies{ display:none; }
+body:has(.modal-overlay.is-open) .firefly{ animation-play-state:paused; }
+
 /* Top Bar */
 .topbar{
   position:relative;
@@ -1081,8 +1115,7 @@ html[data-lang="ar"] b, html[data-lang="ar"] strong, html[data-lang="fa"] b, htm
 .page.is-active{ visibility:visible; transition:opacity .28s ease, transform .28s ease, visibility 0s; }
 .page:not(.is-active) .pet-exclusive-tip{ visibility:hidden; }
 .page:not(.is-active) .char-slot__outer-ring,
-.page:not(.is-active) .char-slot__ring,
-.page:not(.is-active) .realm-label--shine span{ animation:none; }
+.page:not(.is-active) .char-slot__ring{ animation:none; }
 .page-title{ font-size:calc(22px * var(--s)); font-weight:900; margin:calc(10px * var(--s)) calc(2px * var(--s)) calc(16px * var(--s)); }
 .page-title--with-help{ display:flex; align-items:center; justify-content:space-between; }
 .card{
@@ -1953,8 +1986,6 @@ img[alt="Penguin"].mystery-box__pick-art{ transform:scale(1.45); }
 .add-task-card__link{ width:calc(20px * var(--s)); height:calc(20px * var(--s)); flex-shrink:0; }
 /* Promotion: the Advertise card beside the Tasks title opens this page (Add / My Orders), shown like the other pages */
 #page-promo{
-  /* the page's secondary text in a neutral silver gray instead of the app's dim beige */
-  --ink-dim:#c9c6d4; --ink-faint:#9a96a8;
   /* the cards, tabs and format tiles are solid here (the app's are see-through) */
   --stone:#1d1631; --stone-2:#241b3d;
   /* a solid background behind the form: nothing of the app's picture shows through (it stays in place while the page
@@ -2215,8 +2246,6 @@ img[alt="Penguin"].mystery-box__pick-art{ transform:scale(1.45); }
 .checkin-icon--click{ background:linear-gradient(145deg, #ffd25e, #f09a1f); }
 /* Click to Earn: its card in Daily Ads opens a bottom sheet with one large sponsor task */
 .cte-card{ cursor:pointer; }
-/* silver secondary text, like the Promotion page */
-.cte-card, #modal-click-earn{ --ink-dim:#c9c6d4; --ink-faint:#9a96a8; }
 /* the title fills the head, so a longer translation has room before it shrinks */
 #modal-click-earn .modal-head__title-wrap{ flex:1; min-width:0; }
 #modal-click-earn .modal-head__title{ flex:1; min-width:0; }
@@ -3249,14 +3278,8 @@ img[alt="Penguin"].mystery-box__pick-art{ transform:scale(1.45); }
   box-shadow:0 0 calc(10px * var(--s)) rgba(165,108,240,.28), inset 0 1px 0 rgba(255,255,255,.08);
 }
 .realm-label--shine span{
-  background:linear-gradient(90deg, #f0d878 0%, #fff6d9 25%, #f0d878 50%, #c9a8f5 75%, #f0d878 100%);
-  background-size:200% auto;
+  background:linear-gradient(90deg, #f0d878, #fff6d9 50%, #f0d878);
   -webkit-background-clip:text; background-clip:text; color:transparent;
-  animation:realm-shine-sweep 3s linear infinite;
-}
-@keyframes realm-shine-sweep{
-  0%{ background-position:0% center; }
-  100%{ background-position:200% center; }
 }
 .pet-card__price{ position:relative; cursor:pointer; }
 .price-tooltip{
@@ -4387,7 +4410,7 @@ img[alt="Penguin"].mystery-box__pick-art{ transform:scale(1.45); }
 /* Animation Toggle */
 body.reduce-motion .char-slot__outer-ring,
 body.reduce-motion .char-slot__ring,
-body.reduce-motion .realm-label--shine span{
+body.reduce-motion .firefly{
   animation:none !important;
 }
 .pf-lang-selector{
@@ -4428,6 +4451,15 @@ body.reduce-motion .realm-label--shine span{
 
   <!-- Confetti Canvas -->
   <canvas id="confetti-canvas"></canvas>
+
+  <!-- Fireflies -->
+  <div class="fireflies" aria-hidden="true">
+      <span class="firefly" style="left:9.4%; bottom:calc(43.2px * var(--s)); width:calc(3.5px * var(--s)); height:calc(3.5px * var(--s)); --drift:calc(14.9px * var(--s)); animation-duration:19.0s,3.4s; animation-delay:-3.9s,-0.9s;"></span>
+      <span class="firefly" style="left:27.8%; bottom:calc(34.9px * var(--s)); width:calc(2.2px * var(--s)); height:calc(2.2px * var(--s)); --drift:calc(-9.5px * var(--s)); animation-duration:22.9s,3.4s; animation-delay:-18.7s,-3.0s;"></span>
+      <span class="firefly" style="left:49.6%; bottom:calc(2.5px * var(--s)); width:calc(3.8px * var(--s)); height:calc(3.8px * var(--s)); --drift:calc(-13.9px * var(--s)); animation-duration:20.9s,3.0s; animation-delay:-12.2s,-1.8s;"></span>
+      <span class="firefly" style="left:68.5%; bottom:calc(-6.8px * var(--s)); width:calc(2.5px * var(--s)); height:calc(2.5px * var(--s)); --drift:calc(-8.9px * var(--s)); animation-duration:19.1s,2.6s; animation-delay:-1.7s,-0.3s;"></span>
+      <span class="firefly" style="left:84.5%; bottom:calc(12.0px * var(--s)); width:calc(3.3px * var(--s)); height:calc(3.3px * var(--s)); --drift:calc(-10.1px * var(--s)); animation-duration:27.2s,4.3s; animation-delay:-10.8s,-1.1s;"></span>
+  </div>
 
   <!-- Top Bar -->
   <header class="topbar">
