@@ -10551,13 +10551,13 @@ function renderClickEarn(){
     : CLICK_EARN_ARROW + '<span>' + st.reward + ' Coins</span>';
   if (btn.__html !== html){ btn.__html = html; btn.innerHTML = html; }
 }
-// a wait counted down on the button (kept on the device): 15 s after a Check, paid or not confirmed, 10 minutes when no
-// sponsor is left (the player has done the ones linknibot has now; new ones come over hours), a minute when linknibot
+// a wait counted down on the button (kept on the device): 10 s after a Check, paid or not confirmed, 20 minutes when no
+// sponsor is left (the player has done the ones linknibot has now; new ones come over hours), 3 minutes when linknibot
 // does not answer
 var CLICK_EARN_WAIT_KEY = 'mx_click_earn_wait';
-var CLICK_EARN_FAIL_WAIT_MS = 15 * 1000;
-var CLICK_EARN_NO_SPONSOR_WAIT_MS = 10 * 60 * 1000;
-var CLICK_EARN_RETRY_MS = 60 * 1000;
+var CLICK_EARN_FAIL_WAIT_MS = 10 * 1000;
+var CLICK_EARN_NO_SPONSOR_WAIT_MS = 20 * 60 * 1000;
+var CLICK_EARN_RETRY_MS = 3 * 60 * 1000;
 var clickEarnWaitTimer = null;
 function clickEarnWaitLeft(){
   var until = 0;
@@ -10601,8 +10601,8 @@ function onClickEarnTap(){
   if (tg && tg.openTelegramLink) tg.openTelegramLink(CLICK_EARN_LINK);
   else window.open(CLICK_EARN_LINK, '_blank');
 }
-// Not confirmed: back to the start for a new sponsor after 15 s (a late subscription is still paid by the next Check,
-// oldest first); no sponsor left: back to the start after 10 minutes; linknibot not answering: Check again after a minute
+// Not confirmed: back to the start for a new sponsor after 10 s (a late subscription is still paid by the next Check,
+// oldest first); no sponsor left: back to the start after 20 minutes; linknibot not answering: Check again after 3 minutes
 function checkClickEarn(){
   var st = clickEarnState;
   var initData = getTelegramInitData();
@@ -10637,7 +10637,7 @@ function checkClickEarn(){
       clickEarnFailToast('Subscription not confirmed. Tap to open a new sponsor');
     } else {
       startClickEarnWait(CLICK_EARN_RETRY_MS);
-      clickEarnFailToast('Try again in a minute');
+      clickEarnFailToast('Try again later');
     }
     renderClickEarn();
   })
@@ -10645,7 +10645,7 @@ function checkClickEarn(){
     console.error('click earn check failed:', e);
     st.busy = false;
     startClickEarnWait(CLICK_EARN_RETRY_MS);
-    clickEarnFailToast('Try again in a minute');
+    clickEarnFailToast('Try again later');
     renderClickEarn();
   });
 }
