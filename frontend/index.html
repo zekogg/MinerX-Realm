@@ -589,8 +589,8 @@ function i18nPick(ev, code){
   --stone-border:  rgba(196,181,253,.14);
   --stone-border-2:rgba(196,181,253,.22);
   --ink:           #f5efe6;
-  --ink-dim:       #b6a996;
-  --ink-faint:     #7c6f5f;
+  --ink-dim:       #c9c6d4;
+  --ink-faint:     #9a96a8;
   --success:       #6fbf73;
   --danger:        #d9634f;
   --radius-lg:     calc(26px * var(--s));
@@ -646,7 +646,7 @@ function i18nPick(ev, code){
   --c-nav-pets-pod-2: #a56cf0;
   --c-coin-balance-usdt:  #6fbf73;
   --c-rate-pill-bg:   rgba(245,239,230,.06);
-  --c-rate-pill-text: #b6a996;
+  --c-rate-pill-text: #c9c6d4;
   --c-streakcard-flame:      #ff8a3d;
   --c-streakcard-daybadge:   #ff8a3d;
   --c-streakcard-day-bg:     rgba(111,191,115,.16);
@@ -666,7 +666,6 @@ function i18nPick(ev, code){
   --c-qa-convert: #4a9eff;
   --c-qa-withdraw:#6fbf73;
   --c-qa-free-pet:     #a56cf0;
-  --c-qa-history: #7c6f5f;
   --c-profile-ring: rgba(245,239,230,.14);
   --c-topbar-badge-bg:      rgba(20,15,36,.82);
   --c-topbar-badge-text:    #ffffff;
@@ -1987,8 +1986,6 @@ img[alt="Penguin"].mystery-box__pick-art{ transform:scale(1.45); }
 .add-task-card__link{ width:calc(20px * var(--s)); height:calc(20px * var(--s)); flex-shrink:0; }
 /* Promotion: the Advertise card beside the Tasks title opens this page (Add / My Orders), shown like the other pages */
 #page-promo{
-  /* the page's secondary text in a neutral silver gray instead of the app's dim beige */
-  --ink-dim:#c9c6d4; --ink-faint:#9a96a8;
   /* the cards, tabs and format tiles are solid here (the app's are see-through) */
   --stone:#1d1631; --stone-2:#241b3d;
   /* a solid background behind the form: nothing of the app's picture shows through (it stays in place while the page
@@ -2249,8 +2246,6 @@ img[alt="Penguin"].mystery-box__pick-art{ transform:scale(1.45); }
 .checkin-icon--click{ background:linear-gradient(145deg, #ffd25e, #f09a1f); }
 /* Click to Earn: its card in Daily Ads opens a bottom sheet with one large sponsor task */
 .cte-card{ cursor:pointer; }
-/* silver secondary text, like the Promotion page */
-.cte-card, #modal-click-earn{ --ink-dim:#c9c6d4; --ink-faint:#9a96a8; }
 /* the title fills the head, so a longer translation has room before it shrinks */
 #modal-click-earn .modal-head__title-wrap{ flex:1; min-width:0; }
 #modal-click-earn .modal-head__title{ flex:1; min-width:0; }
