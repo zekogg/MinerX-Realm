@@ -5650,7 +5650,6 @@ const BROADCAST_429_NOTIFY_MS = 5 * 60 * 1000; // a wait this long is told to th
 const BROADCAST_MAX_ERRORS_IN_ROW = 10;     // unexpected / uncertain errors in a row before the broadcast is paused
 const BROADCAST_ERROR_RETRY_MS = 10000;     // next run after an alarm run that failed
 const BROADCAST_STALLED_MS = 2 * 60 * 1000; // a running broadcast with no activity this long shows as Stalled
-const BROADCAST_REPEAT_WARN_MS = 24 * 60 * 60 * 1000; // Start warns when the last broadcast began less than this ago
 const BROADCAST_HISTORY_MAX = 10;
 const BROADCAST_TEXT_MAX = 3500;            // a text message (Telegram allows 4096)
 const BROADCAST_CAPTION_MAX = 1024;         // the text under a photo / video: Telegram's limit for bots
