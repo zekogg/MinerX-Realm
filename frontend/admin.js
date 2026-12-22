@@ -79,10 +79,10 @@ function adminFindUser(){
     adminRenderTotalCoins();
     document.getElementById('ap-find-gram').value = Number(data.gram).toFixed(3);
     document.getElementById('ap-find-registered').textContent = data.registered_date;
-    // tapping the inviter's ID opens that account in Find User
+    // tapping the inviter's ID opens that account in Find User; an account from a tracking link shows the link's code
     var invitedByEl = document.getElementById('ap-find-invited-by');
     var inviterId = Number(data.invited_by) || 0;
-    invitedByEl.textContent = inviterId ? String(inviterId) : 'None';
+    invitedByEl.textContent = inviterId ? String(inviterId) : (data.tracking_code ? 'trk_' + data.tracking_code : 'None');
     invitedByEl.style.cursor = inviterId ? 'pointer' : '';
     invitedByEl.style.textDecoration = inviterId ? 'underline' : '';
     invitedByEl.onclick = inviterId ? function(){ idInput.value = inviterId; adminFindUser(); } : null;

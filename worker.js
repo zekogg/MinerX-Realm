@@ -2108,7 +2108,7 @@ async function handleAdminUserFind(request, env) {
   if (!Number.isInteger(targetId)) return jsonResponse({ error: "invalid_target_id" }, 400);
   const [user, depositResult, withdrawResult, referralAds] = await Promise.all([
     env.DB.prepare(
-      "SELECT telegram_id, username, coins, gram, total_speed, invites_count, active_referrals_count, referral_deposit_commission_total, lifetime_ads_watched, created_at, device_id, banned_at, locked_coins, referred_by FROM users WHERE telegram_id = ?"
+      "SELECT telegram_id, username, coins, gram, total_speed, invites_count, active_referrals_count, referral_deposit_commission_total, lifetime_ads_watched, created_at, device_id, banned_at, locked_coins, referred_by, tracking_code FROM users WHERE telegram_id = ?"
     ).bind(targetId).first(),
     env.DB.prepare(
       "SELECT COALESCE(SUM(amount_gram), 0) AS total FROM deposits WHERE telegram_id = ? AND status = 'confirmed'"
@@ -2149,6 +2149,7 @@ async function handleAdminUserFind(request, env) {
     referral_commission_total: user.referral_deposit_commission_total || 0,
     registered_date: user.created_at ? formatDateDDMMYYYY(user.created_at) : "—",
     invited_by: user.referred_by || null,
+    tracking_code: user.tracking_code || null,
     ads_watched: user.lifetime_ads_watched || 0,
     total_deposit_gram: depositResult.total || 0,
     total_withdraw_gram: withdrawResult.total || 0,
@@ -4346,13 +4347,13 @@ function formatDateTimeUTC(ms) {
 }
 // Lines on the admin's copy of a pending withdraw request, from what the database already holds: when the account
 // registered and its lifetime ads; its friends (active / invited) and the last active one (registered, ads); who
-// invited it and how many other accounts share its device (the admin panel's Linked Accounts). One batch of small
-// reads; null when it can't be read (the request is shown without them)
+// invited it (or the tracking link it came from) and how many other accounts share its device (the admin panel's
+// Linked Accounts). One batch of small reads; null when it can't be read (the request is shown without them)
 async function withdrawAdminInfo(env, telegramId) {
   try {
     const [userRes, friendRes, linkedRes] = await env.DB.batch([
       env.DB.prepare(
-        "SELECT created_at, lifetime_ads_watched, invites_count, active_referrals_count, referred_by FROM users WHERE telegram_id = ?"
+        "SELECT created_at, lifetime_ads_watched, invites_count, active_referrals_count, referred_by, tracking_code FROM users WHERE telegram_id = ?"
       ).bind(telegramId),
       env.DB.prepare(
         `SELECT r.referred_id, f.created_at, f.lifetime_ads_watched
@@ -4374,11 +4375,12 @@ async function withdrawAdminInfo(env, telegramId) {
     if (friend) {
       friends += ` · Last: <code>${friend.referred_id}</code> · ${when(friend.created_at)} · 📺 ${friend.lifetime_ads_watched || 0}`;
     }
+    const source = u.referred_by || (u.tracking_code ? `trk_${u.tracking_code}` : null);
     const linked = (linkedRes.results && linkedRes.results[0] && linkedRes.results[0].n) || 0;
     return (
       `🕒 Registered: ${when(u.created_at)} · 📺 Ads: ${u.lifetime_ads_watched || 0}\n` +
       `${friends}\n` +
-      `🔗 Invited by: ${u.referred_by ? `<code>${u.referred_by}</code>` : "none"} · 📱 Linked Accounts: ${linked}`
+      `🔗 Invited by: ${source ? `<code>${source}</code>` : "none"} · 📱 Linked Accounts: ${linked}`
     );
   } catch (e) {
     console.error("withdraw admin info failed:", e?.message || e);
