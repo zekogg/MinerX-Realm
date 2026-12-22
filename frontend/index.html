@@ -349,12 +349,6 @@ function i18nFitApply(p){
   if (p.dir) i18nDirApply(p.dir);
   if (p.line){ i18nSaveStyle(p.el); p.el.style.lineHeight = p.line.toFixed(2) + 'px'; p.el.__i18nPinned = true; }
 }
-function i18nFit(el, force){
-  var p = i18nFitPrepare(el, force);
-  if (!p) return;
-  i18nFitApply(p);
-  if (p.measure) i18nFitMeasure(i18nMeasureBatch([p]));
-}
 // an inline text (a word inside a line) only matters through the box of its line: that box must not change
 function i18nLineBox(el){
   var box = el;
@@ -663,16 +657,11 @@ function i18nPick(ev, code){
   --c-promo-redeem-1:    #ec6bb3;
   --c-promo-redeem-2:    #a83f81;
   --c-promo-redeem-text: #fdeef6;
-  --c-qa-convert: #4a9eff;
-  --c-qa-withdraw:#6fbf73;
-  --c-qa-free-pet:     #a56cf0;
-  --c-profile-ring: rgba(245,239,230,.14);
   --c-topbar-badge-bg:      rgba(20,15,36,.82);
   --c-topbar-badge-text:    #ffffff;
   --c-tab-active-1:    #4338ca;
   --c-tab-active-2:    #6366f1;
   --c-tab-active-text: #f5f3ff;
-  --c-free-pet-icon:       #a56cf0;
   --c-free-pet-badge-text: #a56cf0;
   --c-free-pet-progress-1: #6b3fa0;
   --c-free-pet-progress-2: #a56cf0;
@@ -2036,8 +2025,6 @@ img[alt="Penguin"].mystery-box__pick-art{ transform:scale(1.45); }
   border-color:rgba(240,216,120,.6);
   background:linear-gradient(160deg, rgba(240,216,120,.14), rgba(139,92,246,.12)), var(--stone);
 }
-.pm-type.is-soon{ cursor:default; }
-.pm-type.is-soon > :not(.pm-type__soon){ opacity:.45; }
 .pm-type__icon{
   width:calc(36px * var(--s)); height:calc(36px * var(--s)); border-radius:calc(11px * var(--s));
   display:flex; align-items:center; justify-content:center; margin:0 auto calc(7px * var(--s));
@@ -2045,11 +2032,6 @@ img[alt="Penguin"].mystery-box__pick-art{ transform:scale(1.45); }
 .pm-type__icon svg{ width:calc(18px * var(--s)); height:calc(18px * var(--s)); }
 .pm-type__name{ font-size:calc(11px * var(--s)); font-weight:800; color:var(--ink); }
 .pm-type__price{ font-size:calc(10px * var(--s)); font-weight:700; color:#e3a542; margin-top:calc(2px * var(--s)); }
-.pm-type__soon{
-  position:absolute; top:calc(-7px * var(--s)); left:50%; transform:translateX(-50%); white-space:nowrap;
-  font-size:calc(8.5px * var(--s)); font-weight:800; letter-spacing:.3px; text-transform:uppercase;
-  color:#e9ddff; background:linear-gradient(135deg, #7c55e6, #4b2e83); border-radius:999px; padding:calc(2px * var(--s)) calc(7px * var(--s));
-}
 .pm-field{ margin-top:calc(12px * var(--s)); }
 .pm-field:first-child{ margin-top:0; }
 .pm-field__head{ display:flex; justify-content:space-between; align-items:baseline; margin-bottom:calc(5px * var(--s)); }
@@ -2610,7 +2592,6 @@ img[alt="Penguin"].mystery-box__pick-art{ transform:scale(1.45); }
 .tx__icon svg{ width:calc(16px * var(--s)); height:calc(16px * var(--s)); }
 .tx__body{ flex:1; min-width:0; }
 .tx__title{ font-size:calc(13px * var(--s)); font-weight:700; }
-.tx__date{ font-size:calc(11px * var(--s)); color:var(--ink-faint); }
 .tx__amt{
   font-family:var(--font-display); font-weight:700; font-size:calc(13px * var(--s));
   display:flex; align-items:center; justify-content:flex-end; gap:calc(3px * var(--s));
@@ -4219,8 +4200,6 @@ img[alt="Penguin"].mystery-box__pick-art{ transform:scale(1.45); }
 }
 .fp-corner--tl{ top:calc(-4.5px * var(--s)); left:calc(-4.5px * var(--s)); }
 .fp-corner--tr{ top:calc(-4.5px * var(--s)); right:calc(-4.5px * var(--s)); }
-.fp-corner--bl{ bottom:calc(-4.5px * var(--s)); left:calc(-4.5px * var(--s)); }
-.fp-corner--br{ bottom:calc(-4.5px * var(--s)); right:calc(-4.5px * var(--s)); }
 .fp-close{
   position:absolute; top:calc(14px * var(--s)); right:calc(14px * var(--s));
   width:calc(28px * var(--s)); height:calc(28px * var(--s)); border-radius:calc(10px * var(--s));
@@ -4248,7 +4227,6 @@ img[alt="Penguin"].mystery-box__pick-art{ transform:scale(1.45); }
   box-shadow:0 0 calc(26px * var(--s)) rgba(227,165,66,.3), inset 0 0 calc(22px * var(--s)) rgba(0,0,0,.35);
 }
 .fp-pet-slot img{ transform:scale(1.85); }
-.fp-pet-slot__emoji{ font-size:calc(76px * var(--s)); line-height:1; }
 .fp-desc{ text-align:center; font-size:calc(12.5px * var(--s)); color:var(--ink-dim); line-height:1.65; margin-bottom:calc(22px * var(--s)); }
 .fp-desc b{ color:#ffd76a; }
 .fp-progress-label{
@@ -4413,15 +4391,6 @@ body.reduce-motion .char-slot__ring,
 body.reduce-motion .firefly{
   animation:none !important;
 }
-.pf-lang-selector{
-  flex:1; display:flex; flex-direction:row; align-items:center; justify-content:center; gap:calc(5px * var(--s));
-  padding:calc(10px * var(--s)) calc(4px * var(--s)); border-radius:calc(14px * var(--s));
-  background:rgba(74,158,255,.12); border:1px solid rgba(74,158,255,.4);
-  color:#8fc4ff;
-}
-.pf-lang-selector__flag{ font-size:calc(14px * var(--s)); line-height:1; }
-.pf-lang-selector__text{ font-family:var(--font-display); font-weight:700; font-size:calc(11px * var(--s)); }
-.pf-lang-selector__arrow{ width:calc(11px * var(--s)); height:calc(11px * var(--s)); flex-shrink:0; }
 </style>
 </head>
 <body>
@@ -9571,18 +9540,6 @@ function onUserDataRefreshed(requestedAt){
     adVerifyPending = false;
     pauseAdVerification();
   }
-}
-// The ad SDKs load with defer; a tap that comes before one has arrived waits for it instead of failing at once
-var AD_SDK_WAIT_MS = 8000;
-function waitForAdSdk(isReady){
-  return new Promise(function(resolve){
-    var startedAt = Date.now();
-    (function poll(){
-      if (isReady()) return resolve(true);
-      if (Date.now() - startedAt >= AD_SDK_WAIT_MS) return resolve(false);
-      setTimeout(poll, 200);
-    })();
-  });
 }
 // Daily Ads counter: today's count and the bar that fills with it
 function renderAdCounter(el, done, limit){
