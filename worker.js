@@ -3,6 +3,8 @@ const WEBAPP_URL = "https://minerxrealm.zekobusiness0.workers.dev/";
 
 // Welcome message config
 const WELCOME_PHOTO_URL = "https://raw.githubusercontent.com/zekogg/MinerX-Realm/refs/heads/main/frontend/MinerX%20Welcome%20.webp";
+// one picture for each possible Daily Combo order, named after it (duck-penguin-polar_bear.jpg)
+const COMBO_PHOTO_BASE_URL = "https://raw.githubusercontent.com/zekogg/MinerX-Realm/refs/heads/main/frontend/combo/";
 const PAYOUTS_CHANNEL_URL = "https://t.me/MinerXRealmWithdrawals";
 const SUPPORT_USERNAME = "MinerXRealm_SupportBot";
 
@@ -4160,10 +4162,13 @@ async function generateDailyCombo(env) {
   const now = new Date();
   const dateLabel = `${now.getUTCDate()}/${now.getUTCMonth() + 1}`;
   const labels = order.map((c) => COMBO_CARD_LABELS[c]).join(" , ");
+  const text = `(${dateLabel}) Today Combo :\n${labels}`;
   try {
-    await sendMessage(env, ADMIN_TELEGRAM_ID, {
-      text: `(${dateLabel}) Today Combo :\n${labels}`
-    });
+    const sent = await sendPhoto(env, ADMIN_TELEGRAM_ID, {
+      photo: `${COMBO_PHOTO_BASE_URL}${order.join("-")}.jpg`, caption: text
+    }).catch(() => null);
+    // the picture did not go out: the text alone still does
+    if (!sent || !sent.ok) await sendMessage(env, ADMIN_TELEGRAM_ID, { text });
   } catch (e) {
     console.error("daily combo admin notify failed:", e?.message || e);
   }
