@@ -4162,7 +4162,7 @@ async function generateDailyCombo(env) {
   const now = new Date();
   const dateLabel = `${now.getUTCDate()}/${now.getUTCMonth() + 1}`;
   const labels = order.map((c, i) => `${i + 1}\uFE0F\u20E3 ${COMBO_CARD_LABELS[c]}`).join("\n");
-  const text = `🧩 Daily Combo (${dateLabel})\n\n${labels}\n\n🎁 Reward: ${COMBO_REWARD_COINS} Pet Coins\n👉 @MinerXRealmBot`;
+  const text = `🧩 Daily Combo (${dateLabel})\n\n${labels}\n\n🎁 Reward: ${COMBO_REWARD_COINS} Coins\n👉 @MinerXRealmBot`;
   try {
     const sent = await sendPhoto(env, ADMIN_TELEGRAM_ID, {
       photo: `${COMBO_PHOTO_BASE_URL}${order.join("-")}.jpg`, caption: text
