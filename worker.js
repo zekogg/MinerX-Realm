@@ -9,12 +9,12 @@ const PAYOUTS_CHANNEL_URL = "https://t.me/MinerXRealmWithdrawals";
 const SUPPORT_USERNAME = "MinerXRealm_SupportBot";
 
 // Start Mining config
-const MINING_CYCLE_SECONDS = 60 * 60;
-const MINING_REWARD_COINS = 50;
+const MINING_CYCLE_SECONDS = 10 * 60;
+const MINING_REWARD_COINS = 40;
 const MINING_DAILY_LIMIT = 5;
 
 // Daily Streak config
-const STREAK_REWARDS = [25, 50, 75, 100, 125, 150, 250];
+const STREAK_REWARDS = [25, 30, 40, 50, 60, 80, 250];
 
 // Spin config
 const SPIN_SEGMENTS = [
@@ -86,11 +86,11 @@ const NEWS_CHANNEL_URL = "https://t.me/MinerXRealmNews";
 // Daily Combo config
 const COMBO_CARDS = ["duck", "polar_bear", "penguin"];
 const COMBO_CARD_LABELS = { duck: "Duck", polar_bear: "Polar Bear", penguin: "Penguin" };
-const COMBO_REWARD_COINS = 200;
+const COMBO_REWARD_COINS = 100;
 const COMBO_MAX_ATTEMPTS = 1;
 
 // Watch Adsgram Ad config
-const ADS_TASK_REWARD_COINS = 25;
+const ADS_TASK_REWARD_COINS = 20;
 const ADS_TASK_DAILY_LIMIT = 10;
 
 // Friends / Referrals config
@@ -124,10 +124,10 @@ const CHECKIN_NEWS_CHANNEL = "@MinerXRealmNews";
 const CHECKIN_PARTNER_CHANNEL = "@XTreasuryX";
 const CHECKIN_NEXTCRYPTO_CHANNEL = "@NextCryptoEarn";
 
-// Bonus AD Every 1H config
-const BONUS_AD_REWARD_COINS = 30;
+// Bonus AD Every 10 Min config
+const BONUS_AD_REWARD_COINS = 25;
 const BONUS_AD_DAILY_LIMIT = 5;
-const BONUS_AD_COOLDOWN_MS = 60 * 60 * 1000;
+const BONUS_AD_COOLDOWN_MS = 10 * 60 * 1000;
 
 // Click to Earn (Daily Ads): the player opens linknibot from the app (the link carries the sub code "minerx" for the
 // owner's stats), subscribes to the sponsor it shows, and Check asks linknibot's API whether this player subscribed.
@@ -140,7 +140,7 @@ const CLICK_EARN_API_URL = "https://go.linkni.me/api/subscriptions";
 const CLICK_EARN_TIMEOUT_MS = 6000;
 
 // Watch GigaPub ads config
-const GIGAPUB_REWARD_COINS = 20;
+const GIGAPUB_REWARD_COINS = 15;
 const GIGAPUB_DAILY_LIMIT = 10;
 
 // Sponsored Task (Adsgram Task block) config
@@ -2824,7 +2824,7 @@ async function handleLeaderboardPayout(env) {
   await caches.default.delete(new Request("https://internal.minerxrealm/leaderboard-previous-cache"));
 }
 
-// Bonus AD Every 1H
+// Bonus AD Every 10 Min
 async function handleBonusAdReward(telegramId, env) {
   const row = await env.DB.prepare(
     "SELECT bonus_ad_count_today, bonus_ad_date, bonus_ad_last_watched_at FROM users WHERE telegram_id = ?"
@@ -4577,7 +4577,7 @@ async function sendWelcomeMessage(env, chatId, from) {
     photo: WELCOME_PHOTO_URL,
     caption:
       `🐾 ${name ? `Welcome, ${name}!` : "Welcome to MinerXRealm!"}\n\n` +
-      `⛏️ Mine Coins every hour\n` +
+      `⛏️ Mine Coins every 10 minutes\n` +
       `🐻 Collect pets that mine for you\n` +
       `🎁 Daily rewards, tasks & friend bonuses\n` +
       `💎 Convert to Gram and withdraw to your wallet\n\n` +

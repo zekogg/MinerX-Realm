@@ -4499,7 +4499,7 @@ body.reduce-motion .firefly{
             <img draggable="false" src="/Leaderboard%20icon.svg" alt="Leaderboard" style="width:calc(38.4px * var(--s));height:calc(38.4px * var(--s));">
             <span class="prizes-trigger__banner">Prizes</span>
           </button>
-          <div class="earn-rate">50<span>Coins/hr</span></div>
+          <div class="earn-rate">40<span>Coins/Cycle</span></div>
           <button class="pet-trigger" onclick="openFreePetModal()">
             <img draggable="false" class="pet-trigger__icon" src="/bone%20Free%20Pet%20icon%20.webp" alt="Free Pet">
             <span class="pet-trigger__banner">Free Pet</span>
@@ -4537,11 +4537,11 @@ body.reduce-motion .firefly{
         </div>
         <div class="streak-days">
           <div class="streak-days__day is-active" data-day="1"><div class="d-val">25</div></div>
-          <div class="streak-days__day" data-day="2"><div class="d-val">50</div></div>
-          <div class="streak-days__day" data-day="3"><div class="d-val">75</div></div>
-          <div class="streak-days__day" data-day="4"><div class="d-val">100</div></div>
-          <div class="streak-days__day" data-day="5"><div class="d-val">125</div></div>
-          <div class="streak-days__day" data-day="6"><div class="d-val">150</div></div>
+          <div class="streak-days__day" data-day="2"><div class="d-val">30</div></div>
+          <div class="streak-days__day" data-day="3"><div class="d-val">40</div></div>
+          <div class="streak-days__day" data-day="4"><div class="d-val">50</div></div>
+          <div class="streak-days__day" data-day="5"><div class="d-val">60</div></div>
+          <div class="streak-days__day" data-day="6"><div class="d-val">80</div></div>
           <div class="streak-days__day" data-day="7"><div class="d-val">250</div></div>
         </div>
         <div class="streak-chest">
@@ -4809,7 +4809,7 @@ body.reduce-motion .firefly{
           <button class="promo-card__redeem ad-gate ad-gate--bottom" id="promo-redeem-btn" onclick="onPromoRedeemClick()">Redeem</button>
         </div>
         <div class="card mystery-box">
-          <span class="mystery-box__label">Daily Combo<span class="mystery-box__label-sep"></span><span class="mystery-box__label-reward"><img draggable="false" src="/Pet%20Coin.webp" alt="">200</span></span>
+          <span class="mystery-box__label">Daily Combo<span class="mystery-box__label-sep"></span><span class="mystery-box__label-reward"><img draggable="false" src="/Pet%20Coin.webp" alt="">100</span></span>
           <div class="mystery-box__grid">
             <div class="mystery-box__slot" id="combo-slot-0"><span>Empty</span></div>
             <div class="mystery-box__slot" id="combo-slot-1"><span>Empty</span></div>
@@ -4889,7 +4889,7 @@ body.reduce-motion .firefly{
           <div class="ad-task__title">Watch Adsgram Ad</div>
           <div class="ad-task__meta">
             <img loading="lazy" draggable="false" src="/Pet%20Coin.webp" alt="Coin" class="icon-coin" style="width:calc(18px * var(--s));height:calc(18px * var(--s));flex-shrink:0;vertical-align:middle;">
-            <span class="ad-task__reward">+25 / Ad</span>
+            <span class="ad-task__reward">+20 / Ad</span>
             <span class="ad-task__avail" id="ads-task-avail">Available</span>
           </div>
           <div class="ad-task__divider"></div>
@@ -4902,10 +4902,10 @@ body.reduce-motion .firefly{
           <div class="ad-task__icon">
             <img loading="lazy" draggable="false" src="/Adsgram%20Bonus%20Ad%20icon%20.webp" alt="Bonus AD" style="width:100%;height:100%;object-fit:cover;border-radius:calc(10px * var(--s));">
           </div>
-          <div class="ad-task__title">Bonus AD Every 1H</div>
+          <div class="ad-task__title">Bonus AD Every 10 Min</div>
           <div class="ad-task__meta">
             <img loading="lazy" draggable="false" src="/Pet%20Coin.webp" alt="Coin" class="icon-coin" style="width:calc(18px * var(--s));height:calc(18px * var(--s));flex-shrink:0;vertical-align:middle;">
-            <span class="ad-task__reward">+30 / Ad</span>
+            <span class="ad-task__reward">+25 / Ad</span>
             <span class="ad-task__avail" id="bonus-ad-avail">Available</span>
           </div>
           <div class="ad-task__divider"></div>
@@ -4921,7 +4921,7 @@ body.reduce-motion .firefly{
           <div class="ad-task__title">Watch gigapub ads</div>
           <div class="ad-task__meta">
             <img loading="lazy" draggable="false" src="/Pet%20Coin.webp" alt="Coin" class="icon-coin" style="width:calc(18px * var(--s));height:calc(18px * var(--s));flex-shrink:0;vertical-align:middle;">
-            <span class="ad-task__reward">+20 / Ad</span>
+            <span class="ad-task__reward">+15 / Ad</span>
             <span class="ad-task__avail" id="gigapub-task-avail">Available</span>
           </div>
           <div class="ad-task__divider"></div>
@@ -6844,7 +6844,7 @@ function scheduleWriteAccessRequest(){
 // Start Mining
 var miningState = {
   startedAt: null,
-  cycleDurationSec: 3600,
+  cycleDurationSec: 600,
   cyclesToday: 0,
   cyclesMax: 7
 };
@@ -9583,7 +9583,7 @@ function restoreAdWaits(){
   }
 }
 var ADS_TASK_COOLDOWN_MS = 10000;
-var adsTaskState = { watchedToday: 0, dailyLimit: 10, rewardCoins: 25, busy: false, cooldownUntil: 0 };
+var adsTaskState = { watchedToday: 0, dailyLimit: 10, rewardCoins: 20, busy: false, cooldownUntil: 0 };
 var adsTaskCooldownTimer = null;
 // Adsgram resolves show() with { done }; a result with done: false was not watched to the end, so it goes the
 // "not completed" way like a rejection (the reward itself only ever comes from Adsgram's reward URL)
@@ -9606,7 +9606,7 @@ initAdsgramController();
 function applyAdsTaskState(data){
   adsTaskState.watchedToday = data.watched_today || 0;
   adsTaskState.dailyLimit = data.daily_limit || 10;
-  adsTaskState.rewardCoins = data.reward_coins || 25;
+  adsTaskState.rewardCoins = data.reward_coins || 20;
   renderAdsTaskButton();
 }
 function renderAdsTaskButton(){
@@ -9680,11 +9680,11 @@ function onWatchAdsgramClick(){
   });
 }
 
-// Bonus AD Every 1H
+// Bonus AD Every 10 Min
 var BONUS_AD_BLOCK_ID = '52885';
 var bonusAdsgramController = null;
-var BONUS_AD_COOLDOWN_MS = 60 * 60 * 1000;
-var bonusAdState = { watchedToday: 0, dailyLimit: 5, rewardCoins: 30, busy: false, nextAvailableAt: 0 };
+var BONUS_AD_COOLDOWN_MS = 10 * 60 * 1000;
+var bonusAdState = { watchedToday: 0, dailyLimit: 5, rewardCoins: 25, busy: false, nextAvailableAt: 0 };
 var bonusAdCountdownTimer = null;
 function isValidAdsgramBlockId(id){
   return /^(\d+|int-\d+)$/.test(String(id));
@@ -9712,7 +9712,7 @@ document.addEventListener('DOMContentLoaded', function(){
 function applyBonusAdState(data){
   bonusAdState.watchedToday = data.watched_today || 0;
   bonusAdState.dailyLimit = data.daily_limit || 5;
-  bonusAdState.rewardCoins = data.reward_coins || 30;
+  bonusAdState.rewardCoins = data.reward_coins || 25;
   bonusAdState.nextAvailableAt = data.next_available_at || 0;
   startBonusAdCountdown();
 }
@@ -9757,7 +9757,7 @@ function startBonusAdCountdown(){
 }
 function onWatchBonusAdClick(){
   if (!bonusAdsgramController){
-    showBuyErrorToast('Coming Soon', { title: 'Bonus AD Every 1H' });
+    showBuyErrorToast('Coming Soon', { title: 'Bonus AD Every 10 Min' });
     return;
   }
   if (bonusAdState.busy) return;
@@ -9778,7 +9778,7 @@ function onWatchBonusAdClick(){
     bonusAdState.nextAvailableAt = serverNow() + BONUS_AD_COOLDOWN_MS;
     creditAdRewardOptimistically(bonusAdState.rewardCoins);
     countLifetimeAdOnDevice();
-    showAppToast({ title: 'Bonus AD Every 1H', icon: PRIZE_ICON_URLS.coins, amount: '+' + bonusAdState.rewardCoins + ' Coins' });
+    showAppToast({ title: 'Bonus AD Every 10 Min', icon: PRIZE_ICON_URLS.coins, amount: '+' + bonusAdState.rewardCoins + ' Coins' });
     celebrateReward('coins');
     startBonusAdCountdown();
     scheduleAdVerification(true);
@@ -9786,7 +9786,7 @@ function onWatchBonusAdClick(){
     hideAdLoadingOverlay();
     bonusAdState.busy = false;
     renderBonusAdButton();
-    showBuyErrorToast('Ad was not completed', { title: 'Bonus AD Every 1H' });
+    showBuyErrorToast('Ad was not completed', { title: 'Bonus AD Every 10 Min' });
     scheduleAdVerification(false);
   });
 }
@@ -9795,7 +9795,7 @@ function onWatchBonusAdClick(){
 var GIGAPUB_PUBLISHER_ID = '8282';
 var gigapubReady = false;
 var GIGAPUB_TASK_COOLDOWN_MS = 10000;
-var gigapubState = { watchedToday: 0, dailyLimit: 10, rewardCoins: 20, busy: false, cooldownUntil: 0 };
+var gigapubState = { watchedToday: 0, dailyLimit: 10, rewardCoins: 15, busy: false, cooldownUntil: 0 };
 var gigapubTaskCooldownTimer = null;
 function isValidGigapubId(id){
   return /^\d+$/.test(String(id));
@@ -9834,7 +9834,7 @@ loadGigapubScript();
 function applyGigapubState(data){
   gigapubState.watchedToday = data.watched_today || 0;
   gigapubState.dailyLimit = data.daily_limit || 10;
-  gigapubState.rewardCoins = data.reward_coins || 20;
+  gigapubState.rewardCoins = data.reward_coins || 15;
   renderGigapubButton();
 }
 function renderGigapubButton(){
